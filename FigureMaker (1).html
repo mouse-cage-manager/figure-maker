@@ -1,0 +1,2681 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FigureMaker — 研究用作図ツール</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#ffffff; --ink:#1d2433; --muted:#6b7280;
+    --line:#e3e6ec; --accent:#2f6df0; --accent2:#1f9d63; --warn:#d9534f;
+    --chip:#eef2fb;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
+  header h1{font-size:16px;margin:0;font-weight:650}
+  header .sub{color:var(--muted);font-size:12px}
+  .wrap{display:grid;grid-template-columns:var(--leftw,340px) 6px 1fr;gap:0;height:calc(100vh - 49px)}
+  .divider{background:var(--line);cursor:col-resize;transition:background .15s}
+  .divider:hover,.divider.drag{background:var(--accent)}
+  .left{overflow-y:auto;border-right:1px solid var(--line);background:var(--panel);padding:14px}
+  .right{overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h2{font-size:13px;margin:0 0 10px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+  label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+  input[type=text],input[type=number],select,textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff;color:var(--ink)}
+  textarea{resize:vertical;min-height:70px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:550;color:var(--ink)}
+  .btn:hover{background:#f3f5fa}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .btn.small{padding:4px 9px;font-size:12px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{flex:1;min-width:64px;padding:7px 6px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;font-size:12px}
+  .seg button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  table.dt{border-collapse:collapse;width:100%;font-size:12px}
+  table.dt th,table.dt td{border:1px solid var(--line);padding:0}
+  table.dt th{background:var(--chip)}
+  table.dt th input{border:none;border-radius:0;text-align:center;font-weight:600;background:transparent}
+  table.dt td input{border:none;border-radius:0;text-align:center;background:transparent}
+  table.dt td input:focus,table.dt th input:focus{outline:2px solid var(--accent);outline-offset:-2px}
+  .tbl-tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .hint{font-size:11px;color:var(--muted);line-height:1.5}
+  .chip{display:inline-block;background:var(--chip);color:var(--accent);border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .swatchrow{display:flex;align-items:center;gap:8px;margin:4px 0}
+  .swatchrow span{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer}
+  .preview-wrap{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;align-items:center;justify-content:center;min-height:360px;overflow:auto}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .toolbar .spacer{flex:1}
+  details{border:1px solid var(--line);border-radius:8px;margin-top:10px;overflow:hidden}
+  details>summary{cursor:pointer;padding:9px 12px;background:#fafbfc;font-weight:600;font-size:12px;list-style:none}
+  details>summary::-webkit-details-marker{display:none}
+  details>summary::before{content:"▸ ";color:var(--muted)}
+  details[open]>summary::before{content:"▾ "}
+  details .body{padding:12px}
+  .statbox{font-size:12px;line-height:1.6}
+  .statbox table{border-collapse:collapse;width:100%;margin-top:6px}
+  .statbox td,.statbox th{border:1px solid var(--line);padding:4px 7px;text-align:center}
+  .statbox th{background:var(--chip)}
+  .ck{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:12px;color:var(--ink)}
+  .ck input{width:auto;margin:0}
+  .small-muted{font-size:11px;color:var(--muted);margin-top:6px}
+  .err{color:var(--warn);font-size:12px;margin-top:6px}
+  .langtoggle{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+  .langtoggle button{border:none;background:#fff;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--ink)}
+  .langtoggle button.active{background:var(--accent);color:#fff}
+  #plotHost [data-grp="legend"]{touch-action:none}
+  /* シート */
+  #tableHost{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px;position:relative}
+  table.grid{border-collapse:separate;border-spacing:0;width:auto;min-width:100%;font-size:12px}
+  table.grid th,table.grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0}
+  table.grid th.colh,table.grid th.corner{position:sticky;top:0;z-index:2;background:var(--chip);padding:3px 4px;font-weight:500;color:var(--muted);font-size:11px}
+  table.grid th.rowh{position:sticky;left:0;z-index:1;background:var(--chip);padding:0 6px;font-weight:500;color:var(--muted);font-size:11px;min-width:28px}
+  table.grid th.corner{left:0;z-index:3}
+  table.grid td{position:relative;min-width:66px;background:#fff}
+  table.grid td input{border:none;border-radius:0;text-align:center;background:transparent;width:100%;padding:6px 4px}
+  table.grid td input:focus{outline:2px solid var(--accent);outline-offset:-2px}
+  table.grid td.k-ivL{background:#cfe0ff} table.grid td.k-ivN{background:#e6efff}
+  table.grid td.k-dvL{background:#ffd9b0} table.grid td.k-dvN{background:#fff0df}
+  table.grid td.selpv{box-shadow:inset 0 0 0 2px var(--accent);background:#dbe7ff}
+  .bdg{position:absolute;top:0;left:0;font-size:8px;line-height:1;padding:1px 2px;opacity:.9;border-radius:3px;pointer-events:none;font-weight:700;z-index:1}
+  .bdg.ivL{background:#2f6df0;color:#fff} .bdg.ivN{border:1px solid #2f6df0;color:#2f6df0;background:#fff}
+  .bdg.dvL{background:#d9701a;color:#fff} .bdg.dvN{border:1px solid #d9701a;color:#d9701a;background:#fff}
+  #tableHost.selmode{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:cell}
+  #tableHost.selmode input{pointer-events:none;cursor:cell}
+  body.selecting{-webkit-user-select:none;user-select:none}
+  /* 変数ボックス */
+  .varboxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .varbox{border:1.5px solid var(--line);border-radius:9px;padding:8px;min-width:0}
+  .varbox.iv{border-color:#b9cdfb;background:#f6f9ff} .varbox.dv{border-color:#f3c99e;background:#fffaf4}
+  .varbox h3{margin:0 0 6px;font-size:12px;font-weight:700}
+  .varbox.iv h3{color:#2f6df0} .varbox.dv h3{color:#c4610f}
+  .chips{display:flex;gap:6px}
+  .selchip{flex:1;padding:6px 4px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;background:#fff}
+  .varbox.iv .selchip{border:1.5px solid #2f6df0;color:#2f6df0} .varbox.dv .selchip{border:1.5px solid #d9701a;color:#c4610f}
+  .varbox.iv .selchip.active{background:#2f6df0;color:#fff} .varbox.dv .selchip.active{background:#d9701a;color:#fff}
+  .selchip.active{box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;min-height:4px}
+  .tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;background:#fff;border:1px solid var(--line);border-radius:5px;padding:1px 2px 1px 5px;white-space:nowrap}
+  .tag b{font-size:10px}
+  .tag button{border:none;background:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 3px}
+  .grpadd{width:100%;margin-top:6px;padding:6px 4px;border:1.5px dashed #7a4fd6;color:#6a3fc6;background:#fff;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer}
+  #grpList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .gcard{border:1.5px solid #d9cbf7;background:#faf7ff;border-radius:9px;padding:7px 8px}
+  .gcard.active{border-color:#7a4fd6;box-shadow:0 0 0 3px rgba(122,79,214,.12)}
+  .gcard .ghead{display:flex;align-items:center;gap:6px;font-size:12px}
+  .gcard .ghead b{color:#6a3fc6}
+  .gcard .ghead .gname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gcard .ghead button{border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px}
+  .gsteps{display:flex;gap:5px;margin-top:6px}
+  .gstep{flex:1;padding:5px 3px;border:1.5px solid #7a4fd6;color:#6a3fc6;background:#fff;border-radius:16px;font-size:11.5px;font-weight:600;cursor:pointer}
+  .gstep.active{background:#7a4fd6;color:#fff}
+  .gstep.done{background:#efe7ff}
+  .gdone{padding:5px 10px;border:none;background:#7a4fd6;color:#fff;border-radius:16px;font-size:11.5px;font-weight:600;cursor:pointer}
+  table.grid td.k-gName{background:#e2d4ff} table.grid td.k-gLab{background:#f1eaff}
+  .bdg.gN{background:#7a4fd6;color:#fff} .bdg.gL{border:1px solid #7a4fd6;color:#6a3fc6;background:#fff}
+  .bdg.gV{border:1px solid #d9701a;color:#d9701a;background:#fff}
+  #selStatus{scroll-margin-top:64px}
+  .selstatus{margin-top:6px;font-size:12px;padding:6px 8px;border-radius:7px;background:#fff8e1;border:1px solid #f1dc9a;color:#6b5300}
+  .grpsum{font-size:12px}
+  .grpsum table{border-collapse:collapse;width:100%;margin-top:4px}
+  .grpsum td,.grpsum th{border:1px solid var(--line);padding:3px 6px;text-align:center}
+  .grpsum th{background:var(--chip);font-weight:600}
+  .grpsum td input{border:none;padding:3px;text-align:center;font-size:12px;background:#f4fbf6}
+  .grpsum .mode{font-weight:600;margin-top:2px}
+  .warnline{color:#a05a00;font-size:12px;margin-top:4px}
+  #mnav{display:none}
+  /* ===================== スマホ・狭い画面 ===================== */
+  @media (max-width:760px){
+    header{padding:8px 12px;gap:8px}
+    header .sub{display:none}
+    .wrap{display:block;height:auto}
+    .divider{display:none}
+    .left{overflow:visible;border-right:none;padding:12px;background:var(--bg)}
+    .right{overflow:visible;padding:0 12px 12px;gap:12px}
+    .card{padding:12px}
+    #secInput,#secPreview,#secStats{scroll-margin-top:56px}
+    /* iOSで入力時に勝手にズームしないよう16px以上に */
+    input[type=text],input[type=number],select,textarea{font-size:16px;padding:8px 10px}
+    textarea{font-size:16px !important}
+    table.dt td input,table.dt th input{font-size:16px;min-width:60px;padding:8px 4px}
+    #tableHost{max-height:55vh}
+    table.grid td input{font-size:16px;padding:8px 4px}
+    .selchip{padding:9px 4px;font-size:14px}
+    .grpadd{padding:9px 4px;font-size:14px}
+    .gstep,.gdone{padding:8px 4px;font-size:13px}
+    .grpsum td input{font-size:16px}
+    .btn{padding:9px 12px}
+    .btn.small{padding:8px 11px;font-size:13px}
+    .seg button{padding:10px 6px;font-size:13px}
+    .ck{margin:10px 0;font-size:14px}
+    .ck input{width:20px;height:20px}
+    label{font-size:13px}
+    .grid3{gap:6px}
+    .toolbar{gap:6px}
+    #fname{max-width:none !important;flex:1 1 100%;font-size:16px !important;padding:8px 10px !important}
+    .preview-wrap{padding:8px;min-height:220px}
+    #plotHost{width:100%}
+    #plotHost svg{max-width:100%;height:auto;display:block;margin:0 auto}
+    .statbox{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .statbox table{min-width:360px}
+    body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+    #mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;gap:6px;background:var(--panel);border-top:1px solid var(--line);
+      padding:7px 10px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.05)}
+    #mnav button{flex:1;padding:10px 4px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+    #mnav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>FigureMaker</h1>
+  <span class="sub" data-i18n="subtitle">研究データ → 平均±誤差バー・個別値オーバーレイ・統計検定つきの論文用フィギュア（Times New Roman / TIFF・EPS・SVG・PNG書き出し）</span>
+  <span style="flex:1"></span>
+  <div class="langtoggle">
+    <button id="langJa" class="active" onclick="setLang('ja')">日本語</button>
+    <button id="langEn" onclick="setLang('en')">EN</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- ===================== LEFT CONTROL PANEL ===================== -->
+  <div class="left" id="secInput">
+
+    <div class="card">
+      <h2 data-i18n="card1_h">1. データ入力</h2>
+      <label data-i18n="design_l">実験計画</label>
+      <select id="design">
+        <option value="oneway" data-i18n="design_oneway">一元配置（1要因）</option>
+        <option value="twoway" data-i18n="design_twoway">二元配置（2要因・2×2 など）</option>
+      </select>
+      <div id="factorPanel" style="display:none;margin-top:8px">
+        <div class="grid2">
+          <div><label data-i18n="facA_l">要因A名</label><input type="text" id="facAName" value="Genotype"></div>
+          <div><label data-i18n="facB_l">要因B名</label><input type="text" id="facBName" value="Treatment"></div>
+        </div>
+        <div class="hint" style="margin-top:6px" data-i18n="factor_hint">二元配置では、下の「読み取り結果」で各群の要因A・Bの水準を入力してください（貼り付け時にラベルが3段あれば自動で入ります）。同じ水準名は同一水準として扱われます。</div>
+      </div>
+      <label data-i18n="orient_l">データの向き（ラベルの位置）</label>
+      <div class="seg" id="orientSeg">
+        <button data-orient="v" data-i18n="orient_v">縦（ラベルが左に縦並び）</button>
+        <button data-orient="h" class="active" data-i18n="orient_h">横（ラベルが上に横並び）</button>
+      </div>
+      <div class="hint" style="margin-top:4px" data-i18n="orient_hint">縦: 先頭の列がラベルで、選んだ数値は1行ずつ1群。横: 先頭の行がラベルで、選んだ数値は1列ずつ1群になります。</div>
+
+      <div class="varboxes">
+        <div class="varbox iv">
+          <h3 data-i18n="iv_h">独立変数</h3>
+          <div class="chips"><button class="selchip" data-t="ivL" data-i18n="chip_label">ラベル</button><button class="selchip" data-t="ivN" data-i18n="chip_num">数値</button></div>
+          <div class="tags" id="tags_iv"></div>
+          <button class="grpadd" onclick="addCluster()" data-i18n="btn_addgrp">＋まとまり</button>
+        </div>
+        <div class="varbox dv">
+          <h3 data-i18n="dv_h">従属変数</h3>
+          <div class="chips"><button class="selchip" data-t="dvL" data-i18n="chip_label">ラベル</button><button class="selchip" data-t="dvN" data-i18n="chip_num">数値</button></div>
+          <div class="tags" id="tags_dv"></div>
+        </div>
+      </div>
+      <div id="grpList"></div>
+      <div class="hint" style="margin-top:6px" data-i18n="sel_hint">① チップをタップ → ② 表を長押ししてドラッグ（PCはそのままドラッグ）で範囲を選択。続けて選ぶと離れた範囲も追加できます。もう一度チップをタップで選択終了。独立変数のラベルと従属変数の数値は選んだ順に対応します。独立変数がラベルなら1元のグラフ、数値ならXY散布図になります。「＋まとまり」で 名前（1セル）→ 処理区 → 数値 の順に選ぶと、グループ化棒グラフになります（まとまりはいくつでも作れます）。</div>
+
+      <div id="selStatus" class="selstatus" style="display:none"></div>
+      <div id="tableHost" style="margin-top:8px"></div>
+      <div class="tbl-tools">
+        <button class="btn small" onclick="addRow()" data-i18n="btn_addrow">＋行</button>
+        <button class="btn small" onclick="addCol()" data-i18n="btn_addcol">＋列</button>
+        <button class="btn small" onclick="delRow()" data-i18n="btn_delrow">−行</button>
+        <button class="btn small" onclick="delCol()" data-i18n="btn_delcol">−列</button>
+        <button class="btn small" onclick="clearData()" data-i18n="btn_clear">クリア</button>
+        <button class="btn small" onclick="loadDemo()" data-i18n="btn_demo">サンプル</button>
+        <button class="btn small" onclick="loadDemoXY()" data-i18n="btn_demoxy">XYサンプル</button>
+        <button class="btn small" onclick="loadDemoGrouped()" data-i18n="btn_demogrp">まとまりサンプル</button>
+      </div>
+      <label data-i18n="gs_l">読み取り結果</label>
+      <div id="grpSummary" class="grpsum"></div>
+      <label data-i18n="paste_l">Excelから貼り付け取込</label>
+      <textarea id="pasteBox" style="white-space:pre;overflow-x:auto" placeholder="例（タブ区切り）:&#10;Control&#9;Treat A&#9;Treat B&#10;12.1&#9;15.3&#9;9.8 ..." data-i18n-ph="paste_ph"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="btn small" onclick="importPaste()" data-i18n="btn_import">貼り付け取込</button>
+        <button class="btn small" onclick="document.getElementById('pasteBox').value='';document.getElementById('pasteInfo').textContent=''" data-i18n="btn_erase">消去</button>
+      </div>
+      <div id="pasteInfo" class="small-muted"></div>
+      <div class="hint" style="margin-top:6px" data-i18n="input_hint">表に直接入力するか、Excelからコピーしたデータをこの欄に貼り付けます。貼り付け時は数字以外を含む行・列をラベルとみなし、独立変数・従属変数を自動で割り当てます（あとから選び直せます）。空欄や数字以外の値はn数に含めません。</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 data-i18n="card2_h">2. グラフの種類</h2>
+      <div class="seg" id="plotSeg">
+        <button data-type="bar" class="active" data-i18n="plot_bar">棒（平均±誤差）</button>
+        <button data-type="scatter" data-i18n="plot_scatter">ドット/散布</button>
+        <button data-type="box" data-i18n="plot_box">箱ひげ</button>
+        <button data-type="violin" data-i18n="plot_violin">バイオリン</button>
+      </div>
+      <div class="ck"><input type="checkbox" id="showPoints" checked><label for="showPoints" style="margin:0" data-i18n="ck_showPoints">個々の値を重ねてプロット</label></div>
+      <div class="ck"><input type="checkbox" id="showMeanLine"><label for="showMeanLine" style="margin:0" data-i18n="ck_showMeanLine">箱ひげ/バイオリンに平均±誤差も表示</label></div>
+      <div class="small-muted" style="margin-top:8px" data-i18n="xy_opts_l">XY散布図（独立変数が数値のとき）</div>
+      <div class="ck"><input type="checkbox" id="showReg" checked><label for="showReg" style="margin:0" data-i18n="ck_showReg">回帰直線を表示</label></div>
+      <div class="ck"><input type="checkbox" id="showEq" checked><label for="showEq" style="margin:0" data-i18n="ck_showEq">回帰式・R²・p値を図中に表示</label></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 data-i18n="card3_h">3. 誤差バー</h2>
+      <div class="seg" id="errSeg">
+        <button data-err="sem" class="active">SEM</button>
+        <button data-err="sd">SD</button>
+        <button data-err="ci">95% CI</button>
+      </div>
+      <div class="ck"><input type="checkbox" id="errBoth"><label for="errBoth" style="margin:0" data-i18n="ck_errBoth">上下両方向に表示（既定は上のみ）</label></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 data-i18n="card4_h">4. 統計検定 & 有意差バー</h2>
+      <div id="gPanel" style="display:none">
+        <div class="small-muted" data-i18n="g_panel_hint">「まとまり」を使ったグループ化棒グラフの統計です。</div>
+        <label data-i18n="gMethod_l">解析方法</label>
+        <select id="gMethod">
+          <option value="tw" data-i18n="gm_tw">二元配置ANOVA（まとまり × 処理区）</option>
+          <option value="rm" data-i18n="gm_rm">反復測定 二元配置ANOVA（同じ個体を各まとまりで測定）</option>
+          <option value="per" data-i18n="gm_per">まとまりごとに一元配置ANOVA</option>
+          <option value="none" data-i18n="gm_none">検定しない</option>
+        </select>
+        <label data-i18n="gComp_l">比較する組み合わせ（図・表に表示）</label>
+        <div class="ck"><input type="checkbox" id="gWithin" checked><label for="gWithin" style="margin:0" data-i18n="ck_gWithin">まとまりの中の処理区どうし</label></div>
+        <div class="ck"><input type="checkbox" id="gBetween"><label for="gBetween" style="margin:0" data-i18n="ck_gBetween">同じ処理区のまとまり間（例: Day1のTrt1 vs Day2のTrt1）</label></div>
+        <label data-i18n="gWithinType_l">まとまりの中の比較</label>
+        <select id="gWithinType">
+          <option value="all" data-i18n="gwt_all">全ペア</option>
+          <option value="ctrl" data-i18n="gwt_ctrl">対照の処理区との比較のみ</option>
+        </select>
+        <div id="gCtrlWrap" style="display:none">
+          <label data-i18n="gCtrl_l">対照の処理区</label>
+          <select id="gCtrl"></select>
+        </div>
+        <label data-i18n="gAdj_l">多重比較の補正</label>
+        <select id="gAdj">
+          <option value="tukey" data-i18n="ga_tukey">Tukey（全ペア）／Dunnett（対照との比較）</option>
+          <option value="holm" data-i18n="ga_holm">Holm</option>
+          <option value="bonferroni" data-i18n="ga_bonf">Bonferroni</option>
+          <option value="sidak" data-i18n="ga_sidak">Šidák</option>
+          <option value="none" data-i18n="ga_none">補正なし</option>
+        </select>
+      </div>
+      <div id="owStatPanel">
+      <label data-i18n="test_l">検定</label>
+      <select id="statTest">
+        <option value="auto" data-i18n="test_auto">自動（2群=t検定 / 3群以上=一元ANOVA）</option>
+        <option value="welch" data-i18n="test_welch">Welchのt検定（2群）</option>
+        <option value="student" data-i18n="test_student">Studentのt検定（2群・等分散）</option>
+        <option value="anova" data-i18n="test_anova">一元配置ANOVA + 事後比較</option>
+        <option value="none" data-i18n="test_none">検定しない</option>
+      </select>
+      <label data-i18n="posthoc_l">事後検定（3群以上）</label>
+      <select id="posthoc">
+        <option value="tukey" data-i18n="ph_tukey">Tukey HSD（全ペア比較・推奨）</option>
+        <option value="dunnett" data-i18n="ph_dunnett">Dunnett検定（対照群 vs 各群）</option>
+        <option value="holm" data-i18n="ph_holm">ペアごとt検定 + Holm補正</option>
+        <option value="bonferroni" data-i18n="ph_bonf">ペアごとt検定 + Bonferroni補正</option>
+        <option value="none" data-i18n="ph_none">ペアごとt検定（補正なし）</option>
+      </select>
+      <div id="ctrlWrap" style="display:none">
+        <label data-i18n="ctrl_l">対照群（Dunnett用）</label>
+        <select id="control"></select>
+      </div>
+      </div>
+      <label data-i18n="sig_l">有意差の表示</label>
+      <select id="sigStyle">
+        <option value="stars" data-i18n="sig_stars">アスタリスク（* ** ***）</option>
+        <option value="pval" data-i18n="sig_pval">p値を数値表示</option>
+      </select>
+      <div class="ck"><input type="checkbox" id="sigOnly" checked><label for="sigOnly" style="margin:0" data-i18n="ck_sigOnly">有意（p&lt;0.05）の比較のみバー表示</label></div>
+      <div class="ck"><input type="checkbox" id="showNS"><label for="showNS" style="margin:0" data-i18n="ck_showNS">n.s. も表示</label></div>
+      <div id="twPanel" style="display:none">
+        <div id="twSigWrap">
+        <label data-i18n="twPlotSig_l">二元配置：図に表示する有意差バー</label>
+        <select id="twPlotSig">
+          <option value="tukey" data-i18n="tw_tukey">全セル間（Tukey HSD）</option>
+          <option value="simple" data-i18n="tw_simple">単純主効果のみ</option>
+          <option value="none" data-i18n="tw_none">表示しない（表のみ）</option>
+        </select>
+        </div>
+        <label data-i18n="legend_l">凡例（要因B）の位置</label>
+        <select id="legendPos">
+          <option value="bottom" data-i18n="leg_bottom">下（X軸の下）</option>
+          <option value="top" data-i18n="leg_top">上</option>
+          <option value="right" data-i18n="leg_right">右</option>
+          <option value="none" data-i18n="leg_none">非表示</option>
+        </select>
+        <div class="small-muted" data-i18n="legend_hint">プレビュー上で凡例をドラッグして微調整できます（位置は書き出しにも反映）。</div>
+        <div class="small-muted" id="twHint" data-i18n="tw_hint">主効果A・B・交互作用A×Bの検定と、3種の事後比較（Tukey/単純主効果/周辺）は下の統計結果に表示されます。</div>
+      </div>
+      <div class="small-muted">* p&lt;0.05　** p&lt;0.01　*** p&lt;0.001</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 data-i18n="card5_h">5. ラベル & 体裁</h2>
+      <label data-i18n="title_l">タイトル（空欄可）</label>
+      <input type="text" id="title" placeholder="">
+      <div class="grid2">
+        <div><label data-i18n="xlab_l">X軸ラベル</label><input type="text" id="xlab" placeholder="Group"></div>
+        <div><label data-i18n="ylab_l">Y軸ラベル</label><input type="text" id="ylab" placeholder="Value"></div>
+      </div>
+      <div class="grid3">
+        <div><label data-i18n="xmin_l">X最小(XY)</label><input type="number" id="xmin" placeholder="auto"></div>
+        <div><label data-i18n="xmax_l">X最大(XY)</label><input type="number" id="xmax" placeholder="auto"></div>
+        <div></div>
+      </div>
+      <div class="grid3">
+        <div><label data-i18n="ymin_l">Y最小</label><input type="number" id="ymin" placeholder="auto"></div>
+        <div><label data-i18n="ymax_l">Y最大</label><input type="number" id="ymax" placeholder="auto"></div>
+        <div><label data-i18n="font_l">基準フォント</label><input type="number" id="fontSize" value="16"></div>
+      </div>
+      <div class="grid2">
+        <div><label data-i18n="yscale_l">Y軸の目盛り</label>
+          <select id="yScale"><option value="lin" data-i18n="sc_lin">そのまま（線形）</option><option value="log10" data-i18n="sc_log10">対数（底10）</option><option value="log2" data-i18n="sc_log2">対数（底2）</option><option value="ln" data-i18n="sc_ln">自然対数（底e）</option></select></div>
+        <div><label data-i18n="xscale_l">X軸の目盛り（XY）</label>
+          <select id="xScale"><option value="lin" data-i18n="sc_lin">そのまま（線形）</option><option value="log10" data-i18n="sc_log10">対数（底10）</option><option value="log2" data-i18n="sc_log2">対数（底2）</option><option value="ln" data-i18n="sc_ln">自然対数（底e）</option></select></div>
+      </div>
+      <label data-i18n="loglab_l">対数目盛りの数字の書き方</label>
+      <select id="logLabel"><option value="exp" data-i18n="ll_exp">べき乗（10³、2⁵、e² など）</option><option value="num" data-i18n="ll_num">数値（1000、32、7.39 など）</option><option value="log" data-i18n="ll_log">対数の値（3、5、2 など）</option></select>
+      <div class="small-muted" data-i18n="log_hint">対数目盛りでは0以下の値は描けないため省略します。統計は元の値で計算します。</div>
+      <div class="grid3">
+        <div><label data-i18n="figw_l">図幅(px)</label><input type="number" id="figW" value="520"></div>
+        <div><label data-i18n="figh_l">図高(px)</label><input type="number" id="figH" value="420"></div>
+        <div><label data-i18n="barw_l">棒/要素幅</label><input type="number" id="barW" value="0.6" step="0.05"></div>
+      </div>
+      <label data-i18n="palette_l">カラーパレット</label>
+      <select id="palette">
+        <option value="mono" data-i18n="pal_mono">モノクロ（白×黒枠・論文向け）</option>
+        <option value="prism" selected data-i18n="pal_prism">カラー（Prism風）</option>
+        <option value="custom" data-i18n="pal_custom">グループ毎に指定（下）</option>
+      </select>
+      <div id="swatches" style="margin-top:8px"></div>
+      <details>
+        <summary data-i18n="details_summary">詳細設定</summary>
+        <div class="body">
+          <div class="grid2">
+            <div><label data-i18n="pt_l">点サイズ</label><input type="number" id="ptSize" value="3.2" step="0.2"></div>
+            <div><label data-i18n="jitter_l">ジッター幅</label><input type="number" id="jitter" value="0.18" step="0.02"></div>
+          </div>
+          <div class="grid2">
+            <div><label data-i18n="linew_l">線の太さ</label><input type="number" id="lineW" value="1.5" step="0.1"></div>
+            <div><label data-i18n="capw_l">誤差バー先端幅</label><input type="number" id="capW" value="0.18" step="0.02"></div>
+          </div>
+          <div class="ck"><input type="checkbox" id="ptOutline" checked><label for="ptOutline" style="margin:0" data-i18n="ck_ptOutline">点に黒い縁取り</label></div>
+          <div class="ck"><input type="checkbox" id="topRightSpines"><label for="topRightSpines" style="margin:0" data-i18n="ck_topRight">上・右の枠線も表示</label></div>
+          <label data-i18n="dpi_l">書き出し解像度（PNG/TIFF）</label>
+          <select id="dpi"><option value="300">300 dpi</option><option value="600" selected>600 dpi</option><option value="1200">1200 dpi</option></select>
+        </div>
+      </details>
+    </div>
+
+    <div class="small-muted" style="text-align:center;margin-top:16px;opacity:.6;letter-spacing:.02em">FigureMaker v2.3 — © 2026 T. Yamanaka · made with Claude</div>
+  </div>
+
+  <div class="divider" id="divider" title="ドラッグで幅調整 / ダブルクリックで既定に戻す"></div>
+
+  <!-- ===================== RIGHT PREVIEW ===================== -->
+  <div class="right">
+    <div class="card" id="secPreview">
+      <div class="toolbar">
+        <span class="chip" id="nChip">—</span>
+        <input type="text" id="fname" placeholder="ファイル名" data-i18n-ph="fname_ph" style="max-width:170px;padding:5px 8px;font-size:12px">
+        <span class="spacer"></span>
+        <button class="btn small" onclick="downloadFig('svg')">SVG</button>
+        <button class="btn small" onclick="downloadFig('png')">PNG</button>
+        <button class="btn small" onclick="downloadFig('tiff')">TIFF</button>
+        <button class="btn small" onclick="downloadFig('eps')">EPS</button>
+        <button class="btn primary small" onclick="render()" data-i18n="btn_redraw">再描画</button>
+      </div>
+      <div id="errMsg" class="err"></div>
+      <div class="preview-wrap" id="previewWrap" style="margin-top:12px">
+        <div id="plotHost"></div>
+      </div>
+    </div>
+
+    <div class="card" id="secStats">
+      <div class="toolbar">
+        <h2 style="margin:0" data-i18n="stat_h">統計結果</h2>
+        <span class="spacer"></span>
+        <button class="btn small" onclick="copyStats(this)" data-i18n="btn_copy">📋 コピー</button>
+        <button class="btn small" onclick="downloadStatsCSV()" data-i18n="btn_csv">CSV出力</button>
+        <button class="btn small" onclick="exportXlsx()" data-i18n="btn_xlsx">XLSX出力（図つき）</button>
+      </div>
+      <div class="small-muted" data-i18n="stat_hint">「コピー」はタブ区切りでクリップボードへ → Excelに貼り付けるとセルに展開。「XLSX出力」は統計表＋図を埋め込んだExcelファイルを生成します。</div>
+      <div id="statResult" class="statbox" style="margin-top:8px" data-i18n="stat_placeholder">データを入力すると、記述統計と検定結果がここに表示されます。</div>
+    </div>
+  </div>
+</div>
+
+<!-- スマホ用 下部ナビ -->
+<nav id="mnav">
+  <button data-target="secInput" class="active" data-i18n="mnav_input">入力・設定</button>
+  <button data-target="secPreview" data-i18n="mnav_fig">図</button>
+  <button data-target="secStats" data-i18n="mnav_stats">統計</button>
+</nav>
+
+<script>
+/* ============================================================
+   FigureMaker — 単一ファイル作図ツール
+   - 描画はプリミティブモデル経由で SVG / EPS（真のベクター）/ PNG・TIFF（ラスター）に出力
+   - フォントは Times New Roman（EPSでは Times-Roman / Times-Italic にマップ）
+   ============================================================ */
+
+/* -------------------- 状態 -------------------- */
+let CURRENT_PRIMS = null;
+let legendOffset = {x:0,y:0};   // 凡例のドラッグ微調整量(px)
+let ORIENT = 'h';               // データの向き: v=ラベルが左に縦並び / h=ラベルが上に横並び
+const FONT = "Times New Roman";
+function designMode(){ return document.getElementById('design').value; }
+
+/* ============================================================
+   多言語（日本語 / English）
+   ============================================================ */
+let LANG='ja';
+const I18N={ ja:{}, en:{
+  subtitle:"Research data → publication-ready figures with mean ± error bars, overlaid points and statistics (Times New Roman; export to TIFF/EPS/SVG/PNG)",
+  card1_h:"1. Data input", design_l:"Experimental design",
+  design_oneway:"One-way (single factor)", design_twoway:"Two-way (two factors; e.g., 2×2)",
+  facA_l:"Factor A name", facB_l:"Factor B name",
+  factor_hint:"For two-way designs, enter each group's Factor A / B level under “What was read” below (filled in automatically when the pasted data has 3 label lines). Identical level names are treated as the same level.",
+  orient_l:"Data layout (where labels are)",
+  orient_v:"Vertical (labels down the left)", orient_h:"Horizontal (labels across the top)",
+  orient_hint:"Vertical: labels are in the first column and each row of selected numbers is one group. Horizontal: labels are in the first row and each column of selected numbers is one group.",
+  iv_h:"Independent variable", dv_h:"Dependent variable", chip_label:"Label", chip_num:"Number",
+  sel_hint:"① Tap a chip → ② long-press and drag on the sheet (on a PC just drag) to select a range. Keep selecting to add more ranges, even separate ones. Tap the chip again to finish. Independent-variable labels pair with dependent-variable numbers in the order you select them. Labels as the independent variable give a one-way graph; numbers give an XY scatter plot. With “+ Cluster”, select a name (one cell) → treatments → numbers to make a grouped bar chart (add as many clusters as you like).",
+  sel_active:"Selecting: {v} · {k} — long-press and drag on the sheet (on a PC just drag). Tap the chip again to finish.",
+  btn_delrow:"−Row", btn_demoxy:"XY demo", gs_l:"What was read",
+  gs_none:"Select the dependent variable's numbers (and the independent variable's labels or numbers) to build the data.",
+  gs_xy:"XY scatter plot (independent variable: numbers) + linear regression",
+  gs_cat:"One-way: groups = independent-variable labels", gs_cat_nolabel:"No independent variable selected: each line of numbers is one group",
+  gs_yname:"Dependent variable name (Y-axis)",
+  w_both:"Both labels and numbers are selected for the independent variable; the labels are used (one-way graph).",
+  w_mismatch:"{a} labels vs {b} lines of numbers do not match; the first {m} pairs are used.",
+  w_mismatch_xy:"{a} X values vs {b} Y values do not match; the first {m} pairs are used.",
+  xy_opts_l:"XY scatter plot (when the independent variable is numeric)", ck_showReg:"Show regression line", ck_showEq:"Show equation, R² and p in the figure",
+  xmin_l:"X min (XY)", xmax_l:"X max (XY)",
+  sp_value:"Value", n1_all:"n = 1, so a plain bar chart is drawn (no error bars or statistical tests).",
+  n1_some:"Some groups have n = 1, so statistical tests were not run (no error bars for those groups).",
+  yscale_l:"Y-axis scale", xscale_l:"X-axis scale (XY)", sc_lin:"Linear (as is)", sc_log10:"Log (base 10)", sc_log2:"Log (base 2)", sc_ln:"Natural log (base e)",
+  loglab_l:"Log-axis tick labels", ll_exp:"Powers (10³, 2⁵, e² …)", ll_num:"Numbers (1000, 32, 7.39 …)", ll_log:"Log values (3, 5, 2 …)",
+  log_hint:"Values ≤ 0 cannot be drawn on a log axis and are omitted. Statistics use the original values.",
+  w_loghide:"Log axis: {n} value(s) ≤ 0 cannot be drawn and were omitted (statistics still use them).",
+  btn_addgrp:"+ Cluster", btn_demogrp:"Cluster demo",
+  g_default:"Cluster {n}", g_step_name:"Name", g_step_lab:"Treatments", g_step_num:"Numbers", g_done:"Done",
+  g_status_name:"Cluster {n}: select ONE cell for the cluster name (long-press then release; on a PC, click).",
+  g_status_lab:"Cluster {n}: select the treatment labels in order (several allowed). When finished, tap “Numbers”.",
+  g_status_num:"Cluster {n}: select the numbers in the same order as the treatments. When finished, tap “Done”.",
+  w_gmismatch:"{g}: {a} treatment labels vs {b} lines of numbers do not match; the first {m} pairs are used.",
+  gs_grouped:"Grouped bar chart: {n} cluster(s)", g_cluster:"Cluster", g_trt:"Treatment",
+  g_panel_hint:"Statistics for the grouped bar chart built from clusters.",
+  gMethod_l:"Analysis", gm_tw:"Two-way ANOVA (Cluster × Treatment)", gm_rm:"Repeated-measures two-way ANOVA (same subjects measured in every cluster)",
+  gm_per:"One-way ANOVA within each cluster", gm_none:"No test",
+  gComp_l:"Comparisons (shown in figure and table)", ck_gWithin:"Treatments within each cluster", ck_gBetween:"Same treatment across clusters (e.g., Trt1 on Day1 vs Day2)",
+  gWithinType_l:"Comparisons within a cluster", gwt_all:"All pairs", gwt_ctrl:"Versus a control treatment only", gCtrl_l:"Control treatment",
+  gAdj_l:"Multiple-comparison adjustment", ga_tukey:"Tukey (all pairs) / Dunnett (vs control)", ga_holm:"Holm", ga_bonf:"Bonferroni", ga_sidak:"Šidák", ga_none:"No adjustment",
+  g_rm_insuff:"Repeated measures needs every treatment in every cluster and at least one complete subject per treatment (with more subjects than treatments).",
+  g_rm_note:"Values in the same position of each treatment are treated as the same subject across clusters. Subjects used: {n} (excluded for missing values: {d}). No sphericity correction.",
+  g_between_s:" (between subjects)", g_within_s:" (within subjects)", g_subj:"Subjects (error)",
+  g_comps:"Multiple comparisons", g_kind:"Type", g_kw:"within cluster", g_kb:"between clusters",
+  g_adjnote_tukey:"Adjustment: Tukey (all pairs) / Dunnett (vs control), applied per cluster (per treatment for between-cluster comparisons).",
+  g_adjnote_holm:"Adjustment: Holm, across all comparisons shown.", g_adjnote_bonferroni:"Adjustment: Bonferroni, across all comparisons shown.",
+  g_adjnote_sidak:"Adjustment: Šidák, across all comparisons shown.", g_adjnote_none:"No adjustment.",
+  g_errnote_tw:"All comparisons are t-tests using the two-way ANOVA residual (pooled error).",
+  g_errnote_rm:"Within-cluster comparisons use each cluster's one-way ANOVA error; between-cluster comparisons are paired t-tests.",
+  g_errnote_per:"Within-cluster comparisons use each cluster's one-way ANOVA error; between-cluster comparisons are Welch's t-tests.",
+  g_errnote_none:"", g_nocomp:"No comparisons selected (tick them under Statistics).",
+  xy_title:"Linear regression (least squares)", xy_est:"Estimate", xy_slope:"Slope", xy_int:"Intercept",
+  xy_insuff:"Not enough data (need at least 3 points with different X values).",
+  xy_note:"Test: t-test of slope = 0 (equivalent to the test of Pearson's r).",
+  mnav_input:"Input & settings", mnav_fig:"Figure", mnav_stats:"Stats",
+  input_hint_old:"Edit cells directly, or paste tab-separated data copied from Excel and click “Import”. Rows/columns containing anything other than numbers are automatically treated as labels (group names / levels; for two-way: group name / Factor A / Factor B). Blank and non-numeric cells are excluded from n.",
+  input_hint:"Type into the sheet, or paste data copied from Excel into this box. When pasting, rows/columns containing anything other than numbers are treated as labels and the independent / dependent variables are assigned automatically (you can reselect them).",
+  btn_addrow:"+Row", btn_addcol:"+Col", btn_delcol:"−Col", btn_clear:"Clear", btn_demo:"Demo",
+  paste_l:"Import from Excel (paste)", paste_ph:"e.g. (tab-separated):\nControl\tTreat A\tTreat B\n12.1\t15.3\t9.8 ...",
+  btn_import:"Import", btn_erase:"Clear",
+  card2_h:"2. Plot type",
+  plot_bar:"Bar (mean ± error)", plot_scatter:"Dot/scatter", plot_box:"Box", plot_violin:"Violin",
+  ck_showPoints:"Overlay individual data points", ck_showMeanLine:"Also show mean ± error on box/violin",
+  card3_h:"3. Error bars", ck_errBoth:"Show in both directions (default: upper only)",
+  card4_h:"4. Statistics & significance bars", test_l:"Test",
+  test_auto:"Auto (2 groups = t-test / ≥3 = one-way ANOVA)", test_welch:"Welch's t-test (2 groups)",
+  test_student:"Student's t-test (2 groups, equal variance)", test_anova:"One-way ANOVA + post-hoc", test_none:"No test",
+  posthoc_l:"Post-hoc (≥3 groups)",
+  ph_tukey:"Tukey HSD (all pairwise; recommended)", ph_dunnett:"Dunnett's test (control vs each)",
+  ph_holm:"Pairwise t-test + Holm", ph_bonf:"Pairwise t-test + Bonferroni", ph_none:"Pairwise t-test (no correction)",
+  ctrl_l:"Control group (for Dunnett)", sig_l:"Significance display",
+  sig_stars:"Asterisks (* ** ***)", sig_pval:"Numeric p-values",
+  ck_sigOnly:"Show bars only for significant (p<0.05) comparisons", ck_showNS:"Also show n.s.",
+  twPlotSig_l:"Two-way: significance bars to display",
+  tw_tukey:"All cells (Tukey HSD)", tw_simple:"Simple main effects only", tw_none:"None (table only)",
+  legend_l:"Legend (Factor B) position",
+  leg_bottom:"Bottom (below x-axis)", leg_top:"Top", leg_right:"Right", leg_none:"Hidden",
+  legend_hint:"Drag the legend in the preview to fine-tune its position (reflected in exports).",
+  tw_hint:"Main effects A, B, the A×B interaction and three post-hoc analyses (Tukey / simple main effects / marginal) appear in the Statistics panel below.",
+  card5_h:"5. Labels & style", title_l:"Title (optional)", xlab_l:"X-axis label", ylab_l:"Y-axis label",
+  ymin_l:"Y min", ymax_l:"Y max", font_l:"Base font", figw_l:"Width (px)", figh_l:"Height (px)", barw_l:"Bar/element width",
+  palette_l:"Color palette", pal_mono:"Monochrome (white / black outline)", pal_prism:"Color (Prism-like)", pal_custom:"Per group (below)",
+  details_summary:"Advanced", pt_l:"Point size", jitter_l:"Jitter width", linew_l:"Line width", capw_l:"Error-cap width",
+  ck_ptOutline:"Black outline on points", ck_topRight:"Show top/right spines", dpi_l:"Export resolution (PNG/TIFF)",
+  btn_redraw:"Redraw",
+  stat_h:"Statistics", btn_copy:"📋 Copy", btn_csv:"Export CSV", btn_xlsx:"Export XLSX (with figure)",
+  stat_hint:"“Copy” puts tab-separated data on the clipboard (paste into Excel to fill cells). “Export XLSX” creates an Excel file with the statistics table and the embedded figure.",
+  stat_placeholder:"Enter data to see descriptive statistics and test results here.",
+  fname_ph:"File name",
+  // dynamic
+  nchip_groups:"groups", level_suffix:" level",
+  err_nodata:"No data.", err_render:"Render error: ",
+  empty_msg:"Enter data and select the independent / dependent variable ranges to see a preview. In two-way mode, also enter each group's Factor A / B level. Use the “Demo” button to try it.",
+  sp_group:"Group", sp_n:"n", sp_mean:"Mean", sp_sd:"SD", sp_comparison:"Comparison",
+  sp_praw:"p (raw)", sp_padj:"p (adj)", sp_test:"Test: ", sp_oneanova:"One-way ANOVA",
+  tw_df_insuff:"Insufficient degrees of freedom (need ≥2 points per cell).",
+  tw_anova_title:"Two-way ANOVA (Type III sums of squares)", tw_source:"Source",
+  tw_main:" (main effect)", tw_inter:" (interaction)", tw_resid:"Residual",
+  tw_unbalanced:"Note: cell n's are unbalanced; computed with Type III SS (matches statsmodels Sum coding).",
+  tw_ph1:"Post-hoc 1: All cells (Tukey HSD)", tw_ph2:"Post-hoc 2: Simple main effects (pooled-error t, Holm)",
+  tw_ph3:"Post-hoc 3: Marginal main effects (Holm)",
+  lbl_welch:"Welch's t-test", lbl_student:"Student's t-test", lbl_tukey:"Tukey HSD",
+  lbl_dunnett:"Dunnett's test (control: ", lbl_pairwise:"Pairwise Welch t-test ("
+}};
+// 日本語キー（既定）— 動的文字列のみ定義（静的はHTML側が初期値）
+Object.assign(I18N.ja,{
+  nchip_groups:"群", level_suffix:"水準",
+  sel_active:"選択中: {v}・{k} — 表を長押ししてドラッグ（PCはドラッグ）。終わったらチップをもう一度タップ。",
+  gs_none:"従属変数の「数値」（と独立変数の「ラベル」または「数値」）を選ぶとデータが組み立てられます。",
+  gs_xy:"XY散布図（独立変数: 数値）＋線形回帰",
+  gs_cat:"1元: 群＝独立変数のラベル", gs_cat_nolabel:"独立変数が未選択: 数値の線ごとに1群",
+  gs_yname:"従属変数名（Y軸）",
+  w_both:"独立変数にラベルと数値の両方が選ばれています。ラベルを使います（1元のグラフ）。",
+  w_mismatch:"ラベル {a} 個と数値の線 {b} 本が一致しません。先頭の {m} 組を使っています。",
+  w_mismatch_xy:"Xの値 {a} 個とYの値 {b} 個が一致しません。先頭の {m} 組を使っています。",
+  sp_value:"値", n1_all:"n = 1 のため、普通の棒グラフにしています（誤差バー・統計検定なし）。",
+  n1_some:"n = 1 の群があるため、統計検定は行っていません（その群は誤差バーなし）。",
+  w_loghide:"対数目盛り: 0以下の値 {n} 個は描けないため省略しました（統計には含めています）。",
+  g_default:"まとまり{n}", g_step_name:"名前", g_step_lab:"処理区", g_step_num:"数値", g_done:"完了",
+  g_status_name:"まとまり{n}: 名前のセルを1つ選んでください（長押しして離す／PCはクリック）。",
+  g_status_lab:"まとまり{n}: 処理区のラベルを順番に選んでください（複数可）。終わったら「数値」をタップ。",
+  g_status_num:"まとまり{n}: 処理区と同じ順番で数値を選んでください。終わったら「完了」をタップ。",
+  w_gmismatch:"{g}: 処理区ラベル {a} 個と数値の線 {b} 本が一致しません。先頭の {m} 組を使っています。",
+  gs_grouped:"グループ化棒グラフ: まとまり {n} 個", g_cluster:"まとまり", g_trt:"処理区",
+  g_rm_insuff:"反復測定には、すべてのまとまりに同じ処理区がそろっていて、各処理区に欠測のない個体が必要です（個体数が処理区数より多いこと）。",
+  g_rm_note:"各処理区で同じ順番の値を、まとまり間で同じ個体とみなしています。使用した個体: {n}（欠測で除外: {d}）。球面性の補正はしていません。",
+  g_between_s:"（個体間）", g_within_s:"（個体内）", g_subj:"個体（誤差）",
+  g_comps:"多重比較", g_kind:"種類", g_kw:"まとまり内", g_kb:"まとまり間",
+  g_adjnote_tukey:"補正: Tukey（全ペア）／Dunnett（対照との比較）を、まとまりごと（まとまり間の比較は処理区ごと）に適用。",
+  g_adjnote_holm:"補正: Holm（表示しているすべての比較をひとまとめに補正）。", g_adjnote_bonferroni:"補正: Bonferroni（表示しているすべての比較をひとまとめに補正）。",
+  g_adjnote_sidak:"補正: Šidák（表示しているすべての比較をひとまとめに補正）。", g_adjnote_none:"補正なし。",
+  g_errnote_tw:"比較はすべて、二元配置ANOVAの残差（プール誤差）を使ったt検定です。",
+  g_errnote_rm:"まとまり内の比較は各まとまりの一元配置ANOVAの誤差、まとまり間の比較は対応のあるt検定です。",
+  g_errnote_per:"まとまり内の比較は各まとまりの一元配置ANOVAの誤差、まとまり間の比較はWelchのt検定です。",
+  g_errnote_none:"", g_nocomp:"比較する組み合わせが選ばれていません（統計の設定でチェック）。",
+  xy_title:"線形回帰（最小二乗法）", xy_est:"推定値", xy_slope:"傾き", xy_int:"切片",
+  xy_insuff:"データが不足しています（Xの値が異なる点が3点以上必要です）。",
+  xy_note:"検定: 傾き＝0 の t検定（ピアソンの相関係数の検定と同等）。",
+  err_nodata:"データがありません。", err_render:"描画エラー: ",
+  empty_msg:"データを入力し、独立変数・従属変数の範囲を選ぶとプレビューが表示されます。二元配置では各群の要因A・B水準も入力してください。「サンプル」ボタンで試せます。",
+  sp_group:"群", sp_n:"n", sp_mean:"平均", sp_sd:"SD", sp_comparison:"比較",
+  sp_praw:"p（生）", sp_padj:"調整p値", sp_test:"検定: ", sp_oneanova:"一元配置ANOVA",
+  tw_df_insuff:"自由度が不足しています（各セルに2点以上必要です）。",
+  tw_anova_title:"二元配置ANOVA（Type III 平方和）", tw_source:"要因",
+  tw_main:"（主効果）", tw_inter:"（交互作用）", tw_resid:"残差",
+  tw_unbalanced:"※ セルのnが不均衡です。Type III平方和で算出しています（statsmodelsのSumコーディングと一致）。",
+  tw_ph1:"事後検定① 全セル間（Tukey HSD）", tw_ph2:"事後検定② 単純主効果（プール誤差t検定・Holm補正）",
+  tw_ph3:"事後検定③ 主効果の周辺比較（Holm補正）",
+  lbl_welch:"Welchのt検定", lbl_student:"Studentのt検定", lbl_tukey:"Tukey HSD",
+  lbl_dunnett:"Dunnett検定（対照: ", lbl_pairwise:"ペアごとWelch t検定（"
+});
+function T(k){ const d=I18N[LANG]; return (d&&d[k]!=null)?d[k]:(I18N.ja[k]!=null?I18N.ja[k]:k); }
+// HTMLに書かれている日本語の既定値を I18N.ja に取り込む（EN→JA復元用）
+function captureI18nDefaults(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ const k=el.getAttribute('data-i18n'); if(I18N.ja[k]==null)I18N.ja[k]=el.textContent; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ const k=el.getAttribute('data-i18n-ph'); if(I18N.ja[k]==null)I18N.ja[k]=el.getAttribute('placeholder'); });
+}
+function setLang(lang){
+  LANG=lang;
+  document.getElementById('langJa').classList.toggle('active',lang==='ja');
+  document.getElementById('langEn').classList.toggle('active',lang==='en');
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ const v=T(el.getAttribute('data-i18n')); if(v!=null)el.textContent=v; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ const v=T(el.getAttribute('data-i18n-ph')); if(v!=null)el.setAttribute('placeholder',v); });
+  renderTable(); renderVarBoxes(); renderGroupSummary(); refreshSwatches(); render();
+}
+// 検定名のローカライズ（L: 'ja'/'en'）
+function statTestLabel(sig,L){
+  const t=k=>{ const d=I18N[L]||I18N.ja; return d[k]!=null?d[k]:I18N.ja[k]; };
+  if(sig.testKey==='welch')return t('lbl_welch');
+  if(sig.testKey==='student')return t('lbl_student');
+  if(sig.posthocKey==='tukey')return t('lbl_tukey');
+  if(sig.posthocKey==='dunnett')return t('lbl_dunnett')+(sig.controlName||'')+'）';
+  if(sig.posthocKey==='holm'||sig.posthocKey==='bonferroni'||sig.posthocKey==='none'){
+    const corr=sig.posthocKey==='none'?(L==='en'?'no correction':'補正なし'):sig.posthocKey;
+    return t('lbl_pairwise')+corr+'）';
+  }
+  return '';
+}
+
+/* -------------------- 統計関数 -------------------- */
+function logGamma(x){
+  const g=[76.18009172947146,-86.50532032941677,24.01409824083091,
+    -1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  let xx=x, y=x, tmp=x+5.5;
+  tmp-=(xx+0.5)*Math.log(tmp);
+  let ser=1.000000000190015;
+  for(let j=0;j<6;j++){y++;ser+=g[j]/y;}
+  return -tmp+Math.log(2.5066282746310005*ser/xx);
+}
+function betacf(a,b,x){
+  const FPMIN=1e-30, EPS=3e-12, MAXIT=300;
+  let qab=a+b, qap=a+1, qam=a-1;
+  let c=1, d=1-qab*x/qap;
+  if(Math.abs(d)<FPMIN)d=FPMIN; d=1/d; let h=d;
+  for(let m=1;m<=MAXIT;m++){
+    let m2=2*m;
+    let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d; if(Math.abs(d)<FPMIN)d=FPMIN;
+    c=1+aa/c; if(Math.abs(c)<FPMIN)c=FPMIN;
+    d=1/d; h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d; if(Math.abs(d)<FPMIN)d=FPMIN;
+    c=1+aa/c; if(Math.abs(c)<FPMIN)c=FPMIN;
+    d=1/d; let del=d*c; h*=del;
+    if(Math.abs(del-1)<EPS)break;
+  }
+  return h;
+}
+// regularized incomplete beta I_x(a,b)
+function betai(a,b,x){
+  if(x<=0)return 0; if(x>=1)return 1;
+  const bt=Math.exp(logGamma(a+b)-logGamma(a)-logGamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  if(x<(a+1)/(a+b+2)) return bt*betacf(a,b,x)/a;
+  return 1-bt*betacf(b,a,1-x)/b;
+}
+// two-tailed p from t and df
+function tDistP(t,df){
+  if(df<=0||!isFinite(t))return NaN;
+  const x=df/(df+t*t);
+  return betai(df/2,0.5,x); // two-tailed
+}
+// upper-tail p from F
+function fDistP(F,df1,df2){
+  if(F<=0)return 1;
+  const x=df2/(df2+df1*F);
+  return betai(df2/2,df1/2,x);
+}
+function mean(a){return a.reduce((s,v)=>s+v,0)/a.length;}
+function variance(a){const m=mean(a);return a.reduce((s,v)=>s+(v-m)*(v-m),0)/(a.length-1);}
+function sd(a){return Math.sqrt(variance(a));}
+function sem(a){return sd(a)/Math.sqrt(a.length);}
+// 95% CI half-width using t critical
+function tCrit(df,alpha){ // two-tailed alpha, invert tDistP by bisection
+  let lo=0,hi=1000;
+  for(let i=0;i<100;i++){const mid=(lo+hi)/2; (tDistP(mid,df)>alpha)?lo=mid:hi=mid;}
+  return (lo+hi)/2;
+}
+function ci95(a){const df=a.length-1; if(df<1)return NaN; return tCrit(df,0.05)*sem(a);}
+
+function welch(a,b){
+  const n1=a.length,n2=b.length,m1=mean(a),m2=mean(b),v1=variance(a),v2=variance(b);
+  const se=Math.sqrt(v1/n1+v2/n2);
+  const t=(m1-m2)/se;
+  const df=Math.pow(v1/n1+v2/n2,2)/((v1*v1)/(n1*n1*(n1-1))+(v2*v2)/(n2*n2*(n2-1)));
+  return {t,df,p:tDistP(t,df)};
+}
+function student(a,b){
+  const n1=a.length,n2=b.length,m1=mean(a),m2=mean(b);
+  const sp2=((n1-1)*variance(a)+(n2-1)*variance(b))/(n1+n2-2);
+  const se=Math.sqrt(sp2*(1/n1+1/n2));
+  const t=(m1-m2)/se; const df=n1+n2-2;
+  return {t,df,p:tDistP(t,df)};
+}
+function anova(groups){
+  const all=[].concat(...groups);
+  const N=all.length,k=groups.length,gm=mean(all);
+  let ssb=0,ssw=0;
+  groups.forEach(g=>{const m=mean(g);ssb+=g.length*(m-gm)*(m-gm);g.forEach(v=>ssw+=(v-m)*(v-m));});
+  const dfb=k-1,dfw=N-k;
+  const msb=ssb/dfb,msw=ssw/dfw,F=msb/msw;
+  return {F,dfb,dfw,p:fDistP(F,dfb,dfw),msw};
+}
+// adjust p-values
+function adjustP(pairs,method){
+  const m=pairs.length;
+  if(method==="bonferroni"){pairs.forEach(p=>p.padj=Math.min(1,p.p*m));}
+  else if(method==="holm"){
+    const idx=pairs.map((p,i)=>i).sort((x,y)=>pairs[x].p-pairs[y].p);
+    let prev=0;
+    idx.forEach((id,rank)=>{const adj=Math.min(1,(m-rank)*pairs[id].p);prev=Math.max(prev,adj);pairs[id].padj=prev;});
+  } else {pairs.forEach(p=>p.padj=p.p);}
+  return pairs;
+}
+function stars(p){if(p<0.001)return"***";if(p<0.01)return"**";if(p<0.05)return"*";return"n.s.";}
+function fmtP(p){if(p<0.0001)return"p<0.0001";return"p="+p.toPrecision(2);}
+
+/* --- 高精度 erf / 正規分布（不完全ガンマ経由, ~1e-12） --- */
+function gammp(a,x){
+  if(x<0||a<=0)return NaN; if(x===0)return 0;
+  if(x<a+1){ let ap=a,sum=1/a,del=sum;
+    for(let n=0;n<300;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*1e-15)break;}
+    return sum*Math.exp(-x+a*Math.log(x)-logGamma(a));
+  } else { const FPMIN=1e-300; let b=x+1-a,c=1/FPMIN,d=1/b,h=d;
+    for(let i=1;i<=300;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<FPMIN)d=FPMIN;c=b+an/c;if(Math.abs(c)<FPMIN)c=FPMIN;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break;}
+    return 1-Math.exp(-x+a*Math.log(x)-logGamma(a))*h;
+  }
+}
+const ERF=x=> x>=0? gammp(0.5,x*x) : -gammp(0.5,x*x);
+const NPhi=x=>0.5*(1+ERF(x/Math.SQRT2));
+const Nphi=x=>Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI);
+function simpson(f,a,b,n){if(n%2)n++;const h=(b-a)/n;let s=f(a)+f(b);for(let i=1;i<n;i++)s+=(i%2?4:2)*f(a+i*h);return s*h/3;}
+// S = sqrt(chi2_v / v) の密度
+function densS(s,v){return Math.exp(Math.log(2)+(v/2)*Math.log(v/2)-logGamma(v/2)+(v-1)*Math.log(s)-v*s*s/2);}
+// P(k個の標準正規の範囲 <= w)
+function prange(w,k){if(w<=0)return 0;return k*simpson(z=>Nphi(z)*Math.pow(NPhi(z)-NPhi(z-w),k-1),-8,8,200);}
+// studentized range の CDF（Rのptukey相当）
+function ptukey(q,k,v){if(q<=0)return 0;if(v>2000)return prange(q,k);return simpson(s=>s<=0?0:densS(s,v)*prange(q*s,k),1e-6,Math.max(3,1+10/Math.sqrt(v)),200);}
+// Tukey HSD（Tukey-Kramer）の調整p値: q統計量から
+function tukeyP(q,k,v){return Math.min(1,Math.max(0,1-ptukey(q,k,v)));}
+// Dunnett 両側（等相関 rho=0.5）の調整p値: t統計量から（m=処理群数）
+function dunnettP(d,m,v){d=Math.abs(d);
+  const inner=s=>simpson(x=>Nphi(x)*Math.pow(NPhi(d*s*Math.SQRT2-x)-NPhi(-d*s*Math.SQRT2-x),m),-8,8,200);
+  const Ple=v>2000?inner(1):simpson(s=>s<=0?0:densS(s,v)*inner(s),1e-6,Math.max(3,1+10/Math.sqrt(v)),160);
+  return Math.min(1,Math.max(0,1-Ple));
+}
+
+/* ============================================================
+   シート（自由な表）と変数の選択
+   GRID: 全セル（文字列） / SEL: 選択範囲（選択順）
+   ORIENT: 'v'=縦（ラベルが左に縦並び・数値は1行ずつ1群） / 'h'=横（ラベルが上に横並び・数値は1列ずつ1群）
+   ============================================================ */
+let GRID=[];
+let SEL={ivL:[],ivN:[],dvL:[],dvN:[]};
+let ACTIVE_T=null;            // 選択中のチップ（ivL/ivN/dvL/dvN）
+let FA={}, FB={};             // 二元配置: 群名 → 要因A/B水準
+const MIN_R=12, MIN_C=6;
+const KINDS=['ivL','ivN','dvL','dvN'];
+
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function fmtT(k,o){ return T(k).replace(/\{(\w+)\}/g,(m,x)=>o[x]!=null?o[x]:m); }
+function newGrid(R,C){ const g=[]; for(let r=0;r<R;r++)g.push(new Array(C).fill('')); return g; }
+function gridW(){ return GRID.length?GRID[0].length:0; }
+function ensureRect(){ if(!GRID.length)GRID=newGrid(MIN_R,MIN_C); const W=Math.max(1,...GRID.map(r=>r.length)); GRID.forEach(r=>{while(r.length<W)r.push('');}); }
+function padGrid(g){ const W=Math.max(MIN_C,...g.map(r=>r.length)); const out=g.map(r=>{const x=r.slice();while(x.length<W)x.push('');return x;}); while(out.length<MIN_R)out.push(new Array(W).fill('')); return out; }
+function cellVal(r,c){ return (GRID[r]&&GRID[r][c]!=null)?String(GRID[r][c]).trim():''; }
+function normRect(a,b){ return {r1:Math.min(a.r,b.r),c1:Math.min(a.c,b.c),r2:Math.max(a.r,b.r),c2:Math.max(a.c,b.c)}; }
+function rangeName(g){ const a=colLetter(g.c1)+(g.r1+1), b=colLetter(g.c2)+(g.r2+1); return a===b?a:a+':'+b; }
+
+// 「数字のみ」かどうか（例: 12, -3.5, .5, 1e-3）。数字以外を含むセルはラベル扱い
+function isNumStr(c){ return /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(String(c).trim()); }
+function isLabelCell(c){ c=String(c==null?'':c).trim(); return c!=='' && !isNumStr(c); }
+function toNum(c){ if(c==null)return NaN; c=String(c).trim(); return isNumStr(c)? Number(c) : NaN; }
+
+// 範囲を「線」に分解（縦=1行ずつ / 横=1列ずつ）。各線はセル座標 [r,c] の配列
+function rangeLines(g){
+  const r2=Math.min(g.r2,GRID.length-1), c2=Math.min(g.c2,gridW()-1), L=[];
+  if(ORIENT==='v'){ for(let r=g.r1;r<=r2;r++){ const ln=[]; for(let c=g.c1;c<=c2;c++)ln.push([r,c]); L.push(ln); } }
+  else { for(let c=g.c1;c<=c2;c++){ const ln=[]; for(let r=g.r1;r<=r2;r++)ln.push([r,c]); L.push(ln); } }
+  return L;
+}
+// 選択順・向きに沿ってセルを一列に並べる
+function rangesCells(list){ const out=[]; list.forEach(g=>rangeLines(g).forEach(ln=>ln.forEach(rc=>out.push(rc)))); return out; }
+
+/* 選択からデータを組み立てる
+   - 独立変数ラベル あり → 1元（カテゴリ）。ラベルk個目 ↔ 従属変数の数値の線k本目（選択順）
+       ・ラベル数＝線の数 → 線ごとに対応
+       ・ラベルのセル数＝数値のセル数 → セルごとに対応（「群｜値」の縦長データ）
+   - 独立変数が数値のみ → XY（散布図＋回帰）
+   - 独立変数なし → 線ごとに Group 1, 2, … */
+function resolveData(){
+  const W=[], res={mode:'none',groups:[],points:[],warn:W,dvName:''};
+  res.dvName=rangesCells(SEL.dvL).map(([r,c])=>cellVal(r,c)).find(s=>s!=='')||'';
+  if(GRPS.some(g=>g.nums.length)){   // まとまりがあればグループ化棒グラフ
+    const cd=clusterData(); res.clusters=cd.clusters; cd.warn.forEach(w=>W.push(w));
+    res.mode=cd.clusters.length?'grouped':'none'; return res;
+  }
+  if(!SEL.dvN.length) return res;
+  const allLines=[]; SEL.dvN.forEach(g=>rangeLines(g).forEach(ln=>allLines.push(ln)));
+  const lines=allLines.filter(ln=>ln.some(([r,c])=>cellVal(r,c)!==''));
+  const lineVals=ln=>ln.map(([r,c])=>toNum(cellVal(r,c))).filter(v=>isFinite(v));
+  const dvFlat=rangesCells(SEL.dvN);
+  if(SEL.ivL.length){
+    if(SEL.ivN.length) W.push(T('w_both'));
+    const labAll=rangesCells(SEL.ivL).map(([r,c])=>cellVal(r,c));
+    const lab=labAll.filter(x=>x!=='');
+    const map=new Map(); const add=(nm,v)=>{ if(!map.has(nm))map.set(nm,[]); if(isFinite(v))map.get(nm).push(v); };
+    if(lab.length===lines.length){ lines.forEach((ln,k)=>{ add(lab[k],NaN); lineVals(ln).forEach(v=>add(lab[k],v)); }); }
+    else if(labAll.length===dvFlat.length){ dvFlat.forEach(([r,c],k)=>{ const nm=labAll[k]; if(nm) add(nm,toNum(cellVal(r,c))); }); }
+    else {
+      const m=Math.min(lab.length,lines.length);
+      for(let k=0;k<m;k++){ add(lab[k],NaN); lineVals(lines[k]).forEach(v=>add(lab[k],v)); }
+      W.push(fmtT('w_mismatch',{a:lab.length,b:lines.length,m}));
+    }
+    res.mode='cat'; res.groups=[...map].map(([name,values])=>({name,values})).filter(g=>g.values.length);
+  } else if(SEL.ivN.length){
+    const xsAll=rangesCells(SEL.ivN).map(([r,c])=>toNum(cellVal(r,c)));
+    const xs=xsAll.filter(v=>isFinite(v)); const pts=[];
+    if(xsAll.length===dvFlat.length){ dvFlat.forEach(([r,c],k)=>{ const y=toNum(cellVal(r,c)); if(isFinite(xsAll[k])&&isFinite(y))pts.push({x:xsAll[k],y}); }); }
+    else if(xs.length===lines.length){ lines.forEach((ln,k)=>lineVals(ln).forEach(y=>pts.push({x:xs[k],y}))); }
+    else {
+      const ys=dvFlat.map(([r,c])=>toNum(cellVal(r,c))).filter(v=>isFinite(v));
+      const m=Math.min(xs.length,ys.length); for(let k=0;k<m;k++)pts.push({x:xs[k],y:ys[k]});
+      W.push(fmtT('w_mismatch_xy',{a:xs.length,b:ys.length,m}));
+    }
+    res.mode='xy'; res.points=pts;
+    // 数値範囲の見出しセル（横=1つ上 / 縦=1つ左）がラベルなら軸名に使う
+    const hdr=g=>{ const up=cellVal(g.r1-1,g.c1), lf=cellVal(g.r1,g.c1-1); const v=ORIENT==='h'?[up,lf]:[lf,up]; return v.find(isLabelCell)||''; };
+    res.ivName=hdr(SEL.ivN[0]); if(!res.dvName) res.dvName=hdr(SEL.dvN[0]);
+  } else {
+    res.mode='cat';
+    res.groups=lines.map((ln,k)=>({name:'Group '+(k+1),values:lineVals(ln)})).filter(g=>g.values.length);
+  }
+  if(res.mode==='cat'&&!res.groups.length) res.mode='none';
+  if(res.mode==='xy'&&!res.points.length) res.mode='none';
+  return res;
+}
+function getGroups(){ const d=resolveData(); return d.mode==='cat'? d.groups : []; }
+
+/* -------------------- シートの描画 -------------------- */
+function renderTable(){
+  ensureRect();
+  document.querySelectorAll('#orientSeg button').forEach(b=>b.classList.toggle('active',b.dataset.orient===ORIENT));
+  const H=GRID.length, Wd=gridW();
+  const kind={}, badge={};
+  KINDS.forEach(k=>SEL[k].forEach((g,i)=>{
+    for(let r=g.r1;r<=g.r2;r++)for(let c=g.c1;c<=g.c2;c++) kind[r+','+c]=k;
+    badge[g.r1+','+g.c1]=(badge[g.r1+','+g.c1]||'')+`<span class="bdg ${k}">${i+1}</span>`;
+  }));
+  const addB=(r,c,cls,txt)=>{ badge[r+','+c]=(badge[r+','+c]||'')+`<span class="bdg ${cls}">${txt}</span>`; };
+  GRPS.forEach((g,ci)=>{
+    g.labs.forEach((rg,k)=>{ for(let r=rg.r1;r<=rg.r2;r++)for(let c=rg.c1;c<=rg.c2;c++)kind[r+','+c]='gLab'; addB(rg.r1,rg.c1,'gL',`${ci+1}-${k+1}`); });
+    g.nums.forEach((rg,k)=>{ for(let r=rg.r1;r<=rg.r2;r++)for(let c=rg.c1;c<=rg.c2;c++)kind[r+','+c]='dvN'; addB(rg.r1,rg.c1,'gV',`${ci+1}-${k+1}`); });
+    if(g.name){ kind[g.name.r+','+g.name.c]='gName'; addB(g.name.r,g.name.c,'gN',ci+1); }
+  });
+  const sm=!!ACTIVE_T;
+  let h='<table class="grid"><thead><tr><th class="corner"></th>';
+  for(let c=0;c<Wd;c++) h+=`<th class="colh">${colLetter(c)}</th>`;
+  h+='</tr></thead><tbody>';
+  for(let r=0;r<H;r++){
+    h+=`<tr><th class="rowh">${r+1}</th>`;
+    for(let c=0;c<Wd;c++){
+      const k=kind[r+','+c];
+      h+=`<td data-r="${r}" data-c="${c}"${k?` class="k-${k}"`:''}>${badge[r+','+c]||''}<input class="cellinp" size="4" data-r="${r}" data-c="${c}" value="${escapeHtml(GRID[r][c]==null?'':GRID[r][c])}"${sm?' readonly tabindex="-1"':''} oninput="setCell(${r},${c},this.value)"></td>`;
+    }
+    h+='</tr>';
+  }
+  h+='</tbody></table>';
+  const host=document.getElementById('tableHost');
+  const sl=host.scrollLeft, st=host.scrollTop;
+  host.innerHTML=h; host.scrollLeft=sl; host.scrollTop=st;
+  host.classList.toggle('selmode',sm);
+}
+// 変数ボックス（チップ・選択済み範囲のタグ）
+function renderVarBoxes(){
+  document.querySelectorAll('.selchip').forEach(b=>b.classList.toggle('active',b.dataset.t===ACTIVE_T));
+  const tag=(k,i,g)=>`<span class="tag"><b>${T(k.endsWith('L')?'chip_label':'chip_num')}${i+1}</b>${rangeName(g)}<button title="×" onclick="removeSel('${k}',${i})">×</button></span>`;
+  ['iv','dv'].forEach(v=>{
+    let h=''; [v+'L',v+'N'].forEach(k=>SEL[k].forEach((g,i)=>h+=tag(k,i,g)));
+    document.getElementById('tags_'+v).innerHTML=h;
+  });
+  // まとまりのカード
+  let gh='';
+  GRPS.forEach((g,ci)=>{
+    const act=ACTIVE_T==='g'&&ACTIVE_G&&ACTIVE_G.i===ci, stp=act?ACTIVE_G.step:'';
+    const nm=g.name? `${escapeHtml(clusterName(g,ci))} <span class="small-muted">(${colLetter(g.name.c)}${g.name.r+1})</span>` : '<span class="small-muted">—</span>';
+    const sb=(step,lab,cnt,done)=>`<button class="gstep${stp===step?' active':(done?' done':'')}" onclick="setGStep(${ci},'${step}')">${lab}${cnt!=null?' '+cnt:''}</button>`;
+    gh+=`<div class="gcard${act?' active':''}"><div class="ghead"><b>${fmtT('g_default',{n:ci+1})}</b><span class="gname">${nm}</span><button title="×" onclick="removeCluster(${ci})">✕</button></div>`;
+    gh+=`<div class="gsteps">${sb('name',T('g_step_name'),null,!!g.name)}${sb('lab',T('g_step_lab'),g.labs.length,g.labs.length>0)}${sb('num',T('g_step_num'),g.nums.length,g.nums.length>0)}${act?`<button class="gdone" onclick="finishCluster()">${T('g_done')}</button>`:''}</div>`;
+    let tg=''; g.labs.forEach((rg,k)=>tg+=`<span class="tag"><b>${T('g_step_lab')}${k+1}</b>${rangeName(rg)}<button onclick="removeGItem(${ci},'labs',${k})">×</button></span>`);
+    g.nums.forEach((rg,k)=>tg+=`<span class="tag"><b>${T('g_step_num')}${k+1}</b>${rangeName(rg)}<button onclick="removeGItem(${ci},'nums',${k})">×</button></span>`);
+    if(tg) gh+=`<div class="tags">${tg}</div>`;
+    gh+='</div>';
+  });
+  document.getElementById('grpList').innerHTML=gh;
+  const st=document.getElementById('selStatus');
+  if(ACTIVE_T==='g'&&ACTIVE_G){ st.style.display='block'; st.textContent=fmtT('g_status_'+ACTIVE_G.step,{n:ACTIVE_G.i+1}); }
+  else if(ACTIVE_T){ st.style.display='block'; st.textContent=fmtT('sel_active',{v:T(ACTIVE_T[0]==='i'?'iv_h':'dv_h'),k:T(ACTIVE_T.endsWith('L')?'chip_label':'chip_num')}); }
+  else st.style.display='none';
+}
+function removeSel(k,i){ SEL[k].splice(i,1); dataChanged(); }
+function setActiveChip(t){ ACTIVE_T=(ACTIVE_T===t)?null:t; ACTIVE_G=null; renderTable(); renderVarBoxes(); ensureTableVisible(); }
+
+// 読み取り結果（群の一覧・二元配置の水準入力・警告）
+function renderGroupSummary(){
+  const host=document.getElementById('grpSummary'); const d=resolveData(); const tw=designMode()==='twoway';
+  let h='';
+  if(d.mode==='none'){ h=`<div class="small-muted">${T('gs_none')}</div>`; }
+  else if(d.mode==='grouped'){
+    h=`<div class="mode">${fmtT('gs_grouped',{n:d.clusters.length})}</div><table><thead><tr><th>${T('g_cluster')}</th><th>${T('g_trt')}</th><th>n</th></tr></thead><tbody>`;
+    d.clusters.forEach(cl=>cl.trts.forEach((t,k)=>{ h+=`<tr>${k===0?`<td rowspan="${cl.trts.length}">${escapeHtml(cl.name)}</td>`:''}<td style="text-align:left">${escapeHtml(t.name)}</td><td>${t.values.length}</td></tr>`; }));
+    h+='</tbody></table>';
+  }
+  else if(d.mode==='xy'){ h=`<div class="mode">${T('gs_xy')}</div><div class="small-muted">n = ${d.points.length}${d.ivName?' · X: '+escapeHtml(d.ivName):''}</div>`; }
+  else {
+    h=`<div class="mode">${T(SEL.ivL.length?'gs_cat':'gs_cat_nolabel')}</div>`;
+    const an=document.getElementById('facAName').value||'A', bn=document.getElementById('facBName').value||'B';
+    h+=`<table><thead><tr><th>#</th><th>${T('sp_group')}</th><th>n</th>${tw?`<th>${escapeHtml(an)}</th><th>${escapeHtml(bn)}</th>`:''}</tr></thead><tbody>`;
+    d.groups.forEach((g,i)=>{
+      h+=`<tr><td>${i+1}</td><td style="text-align:left">${escapeHtml(g.name)}</td><td>${g.values.length}</td>`;
+      if(tw) h+=`<td><input size="4" data-gn="${escapeHtml(g.name)}" data-f="A" value="${escapeHtml(FA[g.name]||'')}" placeholder="${escapeHtml(an)}"></td><td><input size="4" data-gn="${escapeHtml(g.name)}" data-f="B" value="${escapeHtml(FB[g.name]||'')}" placeholder="${escapeHtml(bn)}"></td>`;
+      h+='</tr>';
+    });
+    h+='</tbody></table>';
+  }
+  if(d.dvName) h+=`<div class="small-muted">${T('gs_yname')}: ${escapeHtml(d.dvName)}</div>`;
+  d.warn.forEach(w=>h+=`<div class="warnline">⚠ ${escapeHtml(w)}</div>`);
+  host.innerHTML=h;
+  host.querySelectorAll('input[data-gn]').forEach(inp=>inp.addEventListener('input',()=>{ (inp.dataset.f==='A'?FA:FB)[inp.dataset.gn]=inp.value.trim(); refreshSwatches(); render(); }));
+}
+// データや選択が変わったとき
+function dataChanged(soft){
+  if(!soft){ renderTable(); renderVarBoxes(); }
+  renderGroupSummary(); populateControl(); updateStatPanels(); refreshSwatches(); render();
+}
+function setOrient(o){ if(o===ORIENT)return; ORIENT=o; dataChanged(); }
+
+let _renderTimer=null;
+function setCell(r,c,v){ GRID[r][c]=v; clearTimeout(_renderTimer); _renderTimer=setTimeout(()=>dataChanged(true),150); }
+function focusCell(r,c){
+  const el=document.querySelector(`#tableHost input.cellinp[data-r="${r}"][data-c="${c}"]`);
+  if(el){ el.focus(); const L=el.value.length; try{el.setSelectionRange(L,L);}catch(e){} }
+}
+// 方向キー / Enter でセル移動（下端で↓/Enterすると行を追加）
+function wireGridNav(){
+  const host=document.getElementById('tableHost');
+  host.addEventListener('keydown',e=>{
+    const t=e.target; if(!t.classList||!t.classList.contains('cellinp')||ACTIVE_T)return;
+    const r=+t.dataset.r, c=+t.dataset.c; let nr=r,nc=c,move=false;
+    if(e.key==='ArrowUp'){ nr=r-1; move=true; }
+    else if(e.key==='ArrowDown'||e.key==='Enter'){ nr=r+1; move=true; }
+    else if(e.key==='ArrowLeft'){ if(t.selectionStart===0&&t.selectionEnd===0){ nc=c-1; move=true; } }
+    else if(e.key==='ArrowRight'){ const L=t.value.length; if(t.selectionStart===L&&t.selectionEnd===L){ nc=c+1; move=true; } }
+    if(!move||nc<0||nc>=gridW()||nr<0)return;
+    e.preventDefault();
+    if(nr>=GRID.length){ GRID.push(new Array(gridW()).fill('')); renderTable(); }
+    focusCell(nr,nc);
+  });
+}
+
+/* -------------------- 範囲選択（タッチ: 長押し→ドラッグ / マウス: ドラッグ） -------------------- */
+let selState=null, _asRaf=null;
+function cellFromPoint(x,y){ const el=document.elementFromPoint(x,y); const td=el&&el.closest?el.closest('#tableHost td[data-r]'):null; return td?{r:+td.dataset.r,c:+td.dataset.c}:null; }
+function showSelPreview(){
+  const host=document.getElementById('tableHost');
+  const g=selState?normRect(selState.start,selState.cur):null;
+  host.querySelectorAll('td[data-r]').forEach(td=>{ const r=+td.dataset.r,c=+td.dataset.c; td.classList.toggle('selpv',!!g&&r>=g.r1&&r<=g.r2&&c>=g.c1&&c<=g.c2); });
+}
+function beginSel(){ selState.active=true; document.body.classList.add('selecting'); showSelPreview(); if(navigator.vibrate)try{navigator.vibrate(15);}catch(_){} if(!_asRaf)_asRaf=requestAnimationFrame(autoScrollLoop); }
+function endSel(commit){
+  if(!selState)return; clearTimeout(selState.timer);
+  const st=selState; selState=null; document.body.classList.remove('selecting');
+  if(commit&&st.active&&ACTIVE_T){
+    const rect=normRect(st.start,st.cur);
+    if(ACTIVE_T==='g'&&ACTIVE_G) commitClusterSel(rect); else SEL[ACTIVE_T].push(rect);
+    dataChanged();
+  }
+  else showSelPreview();
+}
+function autoScrollLoop(){
+  if(!selState||!selState.active){ _asRaf=null; return; }
+  const host=document.getElementById('tableHost'), rc=host.getBoundingClientRect(), x=selState.x, y=selState.y, E=30, S=10;
+  if(x<rc.left+E)host.scrollLeft-=S; else if(x>rc.right-E)host.scrollLeft+=S;
+  if(y<rc.top+E)host.scrollTop-=S; else if(y>rc.bottom-E)host.scrollTop+=S;
+  if(y<50)window.scrollBy(0,-S); else if(y>window.innerHeight-90)window.scrollBy(0,S);
+  const cell=cellFromPoint(Math.min(Math.max(x,rc.left+2),rc.right-2),Math.min(Math.max(y,rc.top+2),rc.bottom-2));
+  if(cell&&(cell.r!==selState.cur.r||cell.c!==selState.cur.c)){ selState.cur=cell; showSelPreview(); }
+  _asRaf=requestAnimationFrame(autoScrollLoop);
+}
+function wireRangeSelect(){
+  const host=document.getElementById('tableHost');
+  host.addEventListener('pointerdown',e=>{
+    if(!ACTIVE_T)return;
+    const td=e.target.closest('td[data-r]'); if(!td)return;
+    const cell={r:+td.dataset.r,c:+td.dataset.c};
+    selState={id:e.pointerId,touch:e.pointerType!=='mouse',start:cell,cur:cell,active:false,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
+    if(selState.touch){ selState.timer=setTimeout(()=>{ if(selState&&!selState.active)beginSel(); },380); }
+    else { e.preventDefault(); beginSel(); }
+  });
+  window.addEventListener('pointermove',e=>{
+    if(!selState||e.pointerId!==selState.id)return;
+    selState.x=e.clientX; selState.y=e.clientY;
+    if(!selState.active){ if(Math.hypot(e.clientX-selState.x0,e.clientY-selState.y0)>8){ clearTimeout(selState.timer); selState=null; } return; } // 長押し前に動いた＝スクロール
+    const cell=cellFromPoint(e.clientX,e.clientY);
+    if(cell&&(cell.r!==selState.cur.r||cell.c!==selState.cur.c)){ selState.cur=cell; showSelPreview(); }
+  });
+  window.addEventListener('pointerup',e=>{ if(selState&&e.pointerId===selState.id)endSel(true); });
+  window.addEventListener('pointercancel',e=>{ if(selState&&e.pointerId===selState.id)endSel(false); });
+  // 長押し後のドラッグ中はページのスクロールを止める
+  host.addEventListener('touchmove',e=>{ if(selState&&selState.active&&e.cancelable)e.preventDefault(); },{passive:false});
+  host.addEventListener('contextmenu',e=>{ if(ACTIVE_T)e.preventDefault(); });
+  document.querySelectorAll('.selchip').forEach(b=>b.addEventListener('click',()=>setActiveChip(b.dataset.t)));
+}
+
+/* -------------------- 行・列の操作 -------------------- */
+function addRow(){ GRID.push(new Array(gridW()).fill('')); renderTable(); }
+function addCol(){ GRID.forEach(r=>r.push('')); renderTable(); }
+function delRow(){ if(GRID.length<=1)return; GRID.pop(); dataChanged(); }
+function delCol(){ if(gridW()<=1)return; GRID.forEach(r=>r.pop()); dataChanged(); }
+function clearData(){ GRID=GRID.map(r=>r.map(()=>'')); SEL={ivL:[],ivN:[],dvL:[],dvN:[]}; GRPS=[]; ACTIVE_G=null; FA={}; FB={}; ACTIVE_T=null; document.getElementById('pasteInfo').textContent=''; dataChanged(); }
+
+/* -------------------- ラベルの自動判別と割り当て -------------------- */
+function transpose(g){ const W=Math.max(0,...g.map(r=>r.length)), t=[]; for(let j=0;j<W;j++)t.push(g.map(r=>r[j]==null?'':r[j])); return t; }
+// 向き o で見たときのラベル行数 nl・ラベル列 lc を求める（t は「ラベルが上」に揃えた表）
+function detectLabels(g,o){
+  const t=o==='h'? g.map(r=>r.slice()) : transpose(g);
+  const W=Math.max(0,...t.map(r=>r.length)); t.forEach(r=>{while(r.length<W)r.push('');});
+  let lc=0;
+  if(W>1){ const f=t.map(r=>String(r[0]).trim()); if(f.some(isLabelCell)&&f.every(c=>c===''||isLabelCell(c))) lc=1; }
+  const isLabelRow=r=>{ const ne=r.slice(lc).map(c=>String(c).trim()).filter(c=>c!==''); return ne.length>0&&ne.filter(isLabelCell).length*2>ne.length; };
+  let nl=0; while(nl<t.length&&isLabelRow(t[nl]))nl++;
+  // 数値ブロックが「数字のみ」の割合（向きの自動選択に使う）
+  let tot=0,num=0; for(let r=nl;r<t.length;r++)for(let j=lc;j<W;j++){ const c=String(t[r][j]).trim(); if(c!==''){tot++; if(isNumStr(c))num++;} }
+  const purity=tot?num/tot:0;
+  return {t,lc,nl,W,score:(nl>0?2:0)+purity};
+}
+// GRID の内容から独立変数ラベル／従属変数数値を自動で割り当てる。戻り値は説明文
+function autoAssign(){
+  const g=GRID.map(r=>r.map(c=>String(c==null?'':c).trim()));
+  let o=ORIENT, d=detectLabels(g,o), switchedO=false;
+  const o2=o==='h'?'v':'h', d2=detectLabels(g,o2);
+  if(d2.score>d.score+1e-9){ o=o2; d=d2; switchedO=true; }
+  ORIENT=o;
+  const {t,lc,nl}=d;
+  let lastR=-1,lastC=-1;
+  t.forEach((row,r)=>row.forEach((c,j)=>{ if(c!==''&&j>=lc){ if(r>lastR)lastR=r; if(j>lastC)lastC=j; } }));
+  SEL={ivL:[],ivN:[],dvL:[],dvN:[]};
+  if(lastR<0) return '';
+  const toG=v=> o==='h'? v : {r1:v.c1,c1:v.r1,r2:v.c2,c2:v.r2};
+  // ラベルが3段以上=群名/要因A/要因B（先頭を群名に）。1〜2段なら数値に最も近い段を群名に（「群｜値」の縦長データ対策）
+  const li= nl>=3? 0 : nl-1;
+  if(nl>0) SEL.ivL.push(toG({r1:li,c1:lc,r2:li,c2:lastC}));
+  if(lastR>=nl) SEL.dvN.push(toG({r1:nl,c1:lc,r2:lastR,c2:lastC}));
+  // 数値が1本だけで、その見出し（ラベル列/行）に名前があれば従属変数ラベル（Y軸名）に
+  if(lc===1&&lastR===nl&&isLabelCell(t[nl][0])) SEL.dvL.push(toG({r1:nl,c1:0,r2:nl,c2:0}));
+  let switchedD=false;
+  if(nl>=3){
+    if(designMode()!=='twoway'){ document.getElementById('design').value='twoway'; switchedD=true; legendOffset={x:0,y:0}; }
+    for(let j=lc;j<=lastC;j++){ const nm=t[0][j]; if(nm){ FA[nm]=t[1][j]; FB[nm]=t[2][j]; } }
+    if(lc&&isLabelCell(t[1][0])) document.getElementById('facAName').value=t[1][0];
+    if(lc&&isLabelCell(t[2][0])) document.getElementById('facBName').value=t[2][0];
+  }
+  const L=LANG==='en';
+  let msg=(L?'Detected: ':'判別結果: ')+(o==='v'?T('orient_v'):T('orient_h'))+(L?`, ${nl} label line(s)`:`・ラベル ${nl} 段`);
+  msg+=' → '+(SEL.ivL.length?T('iv_h')+' '+T('chip_label')+' '+rangeName(SEL.ivL[0])+' / ':'')+(SEL.dvN.length?T('dv_h')+' '+T('chip_num')+' '+rangeName(SEL.dvN[0]):'');
+  if(switchedO) msg+=L?' (layout switched automatically)':'（向きを自動で切り替えました）';
+  if(switchedD) msg+=L?' (3 label lines: switched to two-way)':'（ラベルが3段あるため二元配置に切り替えました）';
+  return {msg,switchedD};
+}
+
+/* -------------------- 貼り付け取込 -------------------- */
+function importPaste(){
+  const t=document.getElementById('pasteBox').value.replace(/\r/g,'');
+  if(!t.trim())return;
+  const split=l=>l.includes('\t')?l.split('\t'):l.split(/\s*,\s*|\s{2,}/);
+  let lines=t.split('\n').map(l=>split(l).map(c=>c.trim()));
+  while(lines.length&&lines[lines.length-1].every(c=>c===''))lines.pop();
+  if(!lines.length)return;
+  GRID=padGrid(lines); ACTIVE_T=null; ACTIVE_G=null; GRPS=[];
+  const r=autoAssign();
+  document.getElementById('pasteInfo').textContent=r?r.msg:'';
+  if(r&&r.switchedD) toggleDesign();
+  dataChanged();
+}
+
+/* -------------------- サンプル -------------------- */
+function loadDemo(){
+  let g;
+  if(designMode()==='twoway'){
+    const vals=[[12.1,15.8,13.4,11.0],[11.5,16.2,12.9,10.5],[13.0,14.9,14.1,11.8],[12.7,17.1,13.0,10.9],
+      [11.9,15.5,13.8,11.2],[12.4,16.8,12.5,10.1],[13.3,15.0,14.0,11.5],[12.0,16.4,13.2,10.8]];
+    g=[['','WT-Veh','WT-Drug','KO-Veh','KO-Drug'],['Genotype','WT','WT','KO','KO'],['Treatment','Vehicle','Drug','Vehicle','Drug']]
+      .concat(vals.map(r=>[''].concat(r.map(String))));
+  } else {
+    const vals=[[12.1,15.8,9.4],[11.5,16.2,10.1],[13.0,14.9,8.8],[12.7,17.1,9.9],[11.9,15.5,10.5],
+      [12.4,16.8,9.1],[13.3,15.0,8.5],[12.0,16.4,10.2],[11.7,17.3,9.6],[12.9,15.9,9.0]];
+    g=[['Control','Treatment A','Treatment B']].concat(vals.map(r=>r.map(String)));
+  }
+  if(ORIENT==='v') g=transpose(g);
+  GRID=padGrid(g); ACTIVE_T=null; ACTIVE_G=null; GRPS=[]; FA={}; FB={};
+  autoAssign(); document.getElementById('pasteInfo').textContent='';
+  dataChanged();
+}
+function loadDemoXY(){
+  const xs=[0,0,0,1,1,1,2,2,2,4,4,4,8,8,8];
+  const ys=[2.1,2.6,1.8,3.4,3.0,3.9,4.6,5.2,4.4,7.9,8.6,7.2,15.1,16.4,14.2];
+  const g=[['Dose (mg/kg)','Response']].concat(xs.map((x,i)=>[String(x),String(ys[i])]));
+  GRID=padGrid(g); ACTIVE_T=null; ACTIVE_G=null; GRPS=[];
+  SEL={ivL:[],ivN:[{r1:1,c1:0,r2:xs.length,c2:0}],dvL:[{r1:0,c1:1,r2:0,c2:1}],dvN:[{r1:1,c1:1,r2:xs.length,c2:1}]};
+  document.getElementById('pasteInfo').textContent='';
+  dataChanged();
+}
+
+/* ============================================================
+   まとまり（グループ化棒グラフ）
+   GRPS: [{name:{r,c}|null, labs:[範囲], nums:[範囲]}]
+   選択の流れ: ＋まとまり → 名前（1セル）→ 処理区ラベル（複数・順番）→ 数値（処理区の順）
+   ============================================================ */
+let GRPS=[];
+let ACTIVE_G=null;   // {i, step:'name'|'lab'|'num'}
+function addCluster(){ GRPS.push({name:null,labs:[],nums:[]}); ACTIVE_T='g'; ACTIVE_G={i:GRPS.length-1,step:'name'}; renderTable(); renderVarBoxes(); ensureTableVisible(); }
+// 選択を始めるとき、表が画面外ならスクロールして見せる（スマホでカードが増えて表が下に押し出される対策）
+function ensureTableVisible(){
+  if(!ACTIVE_T)return;
+  const r=document.getElementById('tableHost').getBoundingClientRect();
+  if(r.top>window.innerHeight*0.55||r.bottom<100) document.getElementById('selStatus').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function setGStep(i,step){
+  if(ACTIVE_T==='g'&&ACTIVE_G&&ACTIVE_G.i===i&&ACTIVE_G.step===step){ ACTIVE_T=null; ACTIVE_G=null; }
+  else { ACTIVE_T='g'; ACTIVE_G={i,step}; }
+  renderTable(); renderVarBoxes(); ensureTableVisible();
+}
+function finishCluster(){ ACTIVE_T=null; ACTIVE_G=null; renderTable(); renderVarBoxes(); }
+function removeCluster(i){
+  GRPS.splice(i,1);
+  if(ACTIVE_G){ if(ACTIVE_G.i===i){ ACTIVE_T=null; ACTIVE_G=null; } else if(ACTIVE_G.i>i) ACTIVE_G.i--; }
+  dataChanged();
+}
+function removeGItem(i,kind,k){ GRPS[i][kind].splice(k,1); dataChanged(); }
+function clusterName(g,ci){ const v=g.name?cellVal(g.name.r,g.name.c):''; return v||fmtT('g_default',{n:ci+1}); }
+// 選択範囲の確定（まとまり用）
+function commitClusterSel(rect){
+  const g=GRPS[ACTIVE_G.i]; if(!g)return;
+  if(ACTIVE_G.step==='name'){ g.name={r:rect.r1,c:rect.c1}; ACTIVE_G.step='lab'; }
+  else if(ACTIVE_G.step==='lab') g.labs.push(rect);
+  else g.nums.push(rect);
+}
+// まとまりのデータを組み立てる（処理区ラベルk個目 ↔ 数値の線k本目）
+function clusterData(){
+  const out=[], W=[];
+  GRPS.forEach((g,ci)=>{
+    let nm=clusterName(g,ci); while(out.some(o=>o.name===nm)) nm+='′';
+    const labAll=rangesCells(g.labs).map(([r,c])=>cellVal(r,c)), lab=labAll.filter(x=>x!=='');
+    const lines=[]; g.nums.forEach(rg=>rangeLines(rg).forEach(ln=>{ if(ln.some(([r,c])=>cellVal(r,c)!==''))lines.push(ln); }));
+    const flat=rangesCells(g.nums);
+    const tr=new Map(); const add=(t,raw)=>{ if(!tr.has(t))tr.set(t,[]); tr.get(t).push(...raw); };
+    const rawOf=ln=>ln.map(([r,c])=>toNum(cellVal(r,c)));
+    if(!lab.length) lines.forEach((ln,k)=>add('Group '+(k+1),rawOf(ln)));
+    else if(lab.length===lines.length) lines.forEach((ln,k)=>add(lab[k],rawOf(ln)));
+    else if(labAll.length===flat.length) flat.forEach(([r,c],k)=>{ if(labAll[k]) add(labAll[k],[toNum(cellVal(r,c))]); });
+    else {
+      const m=Math.min(lab.length,lines.length); for(let k=0;k<m;k++) add(lab[k],rawOf(lines[k]));
+      if(g.nums.length) W.push(fmtT('w_gmismatch',{g:nm,a:lab.length,b:lines.length,m}));
+    }
+    const trts=[...tr].map(([name,raw])=>({name,raw,values:raw.filter(v=>isFinite(v))})).filter(t=>t.values.length);
+    if(trts.length) out.push({name:nm,trts});
+  });
+  return {clusters:out,warn:W};
+}
+function isGrouped(){ return resolveData().mode==='grouped'; }
+
+/* ---------- 反復測定（混合計画）二元配置ANOVA ----------
+   処理区＝個体間要因、まとまり＝個体内要因。各処理区で「同じ順番の値＝同じ個体」とみなす。
+   すべてのまとまりで値がそろっている個体のみ使用。球面性の補正なし。 */
+function mixedANOVA(cm,A,B){
+  const w=A.length; if(w<2)return null;
+  const Y={}, bs=[]; let Nsub=0, dropped=0;
+  for(const b of B){
+    const cols=A.map(a=>{ const c=cm.find(x=>x.a===a&&x.b===b); return c?c.raw:null; });
+    if(cols.some(c=>!c)) return null;
+    const L=Math.max(...cols.map(c=>c.length)), rows=[];
+    for(let i=0;i<L;i++){ const r=cols.map(c=>c[i]); if(r.every(v=>isFinite(v)))rows.push(r); else if(r.some(v=>isFinite(v)))dropped++; }
+    if(!rows.length) return null;
+    Y[b]=rows; Nsub+=rows.length; bs.push(b);
+  }
+  const nb=bs.length; if(Nsub-nb<1) return null;
+  let sum=0; bs.forEach(b=>Y[b].forEach(r=>r.forEach(v=>sum+=v))); const GM=sum/(Nsub*w);
+  const mb={}, mbw={}; bs.forEach(b=>{ const R=Y[b]; mb[b]=mean([].concat(...R)); mbw[b]=A.map((_,j)=>mean(R.map(r=>r[j]))); });
+  const mw=A.map((_,j)=>{ let s=0; bs.forEach(b=>Y[b].forEach(r=>s+=r[j])); return s/Nsub; });
+  let ssB=0,ssS=0,ssTotW=0,ssCellsW=0;
+  bs.forEach(b=>{ const R=Y[b], n=R.length; ssB+=w*n*(mb[b]-GM)**2;
+    R.forEach(r=>{ const ms=mean(r); ssS+=w*(ms-mb[b])**2; r.forEach(v=>ssTotW+=(v-ms)**2); });
+    A.forEach((_,j)=>ssCellsW+=n*(mbw[b][j]-mb[b])**2); });
+  const ssW=Nsub*mw.reduce((s,m)=>s+(m-GM)**2,0), ssWB=Math.max(0,ssCellsW-ssW), ssE=Math.max(0,ssTotW-ssCellsW);
+  const dfB=nb-1, dfS=Nsub-nb, dfW=w-1, dfWB=(w-1)*(nb-1), dfE=(w-1)*(Nsub-nb);
+  const msS=ssS/dfS, msE=ssE/dfE;
+  const mk=(ss,df,err,dfe)=>{ const F=df>0?(ss/df)/err:NaN; return {ss,df,F,p:df>0?fDistP(F,df,dfe):NaN}; };
+  return { Y,bs,A,Nsub,dropped,
+    B:mk(ssB,dfB,msS,dfS), S:{ss:ssS,df:dfS,ms:msS},
+    W:mk(ssW,dfW,msE,dfE), WB:mk(ssWB,dfWB,msE,dfE), E:{ss:ssE,df:dfE,ms:msE} };
+}
+function pairedT(rm,b,a1,a2){
+  const R=rm.Y[b]; if(!R)return null; const i1=rm.A.indexOf(a1), i2=rm.A.indexOf(a2);
+  const d=R.map(r=>r[i1]-r[i2]); const n=d.length; if(n<2)return null;
+  const s=sd(d); const t= s>0? mean(d)/(s/Math.sqrt(n)) : (mean(d)===0?0:Infinity);
+  return {t,df:n-1};
+}
+/* ---------- まとまり用の統計（オプションに従う） ---------- */
+function groupedStats(cells,A,B){
+  const val=id=>document.getElementById(id).value, chk=id=>document.getElementById(id).checked;
+  const opt={m:val('gMethod'),w:chk('gWithin'),bt:chk('gBetween'),wt:val('gWithinType'),ctrl:val('gCtrl'),adj:val('gAdj')};
+  const res={method:opt.m,adj:opt.adj,anova:null,per:[],rm:null,comps:[],notes:[]};
+  if(opt.m==='none')return res;
+  const cm=cells.map(c=>({...c,m:mean(c.values),n:c.values.length}));
+  const find=(a,b)=>cm.find(c=>c.a===a&&c.b===b);
+  const perErr={};
+  A.forEach(a=>{ const cs=cm.filter(c=>c.a===a&&c.n>=2); if(cs.length>=2){ const an=anova(cs.map(c=>c.values)); if(an.dfw>0){ perErr[a]={ms:an.msw,df:an.dfw}; res.per.push({a,F:an.F,dfb:an.dfb,dfw:an.dfw,p:an.p}); } } });
+  let pooled=null;
+  if(opt.m==='tw'){ const aov=twoWayANOVA(cells,A,B); if(!aov){ res.notes.push(T('tw_df_insuff')); return res; } res.anova=aov; pooled={ms:aov.error.ms,df:aov.error.df}; }
+  if(opt.m==='rm'){ res.rm=mixedANOVA(cm,A,B); if(!res.rm){ res.notes.push(T('g_rm_insuff')); return res; } }
+  const tP=(c1,c2,e)=>({t:(c1.m-c2.m)/Math.sqrt(e.ms*(1/c1.n+1/c2.n)),df:e.df});
+  const comps=[];
+  if(opt.w) A.forEach(a=>{
+    const e= opt.m==='tw'? pooled : perErr[a]; if(!e||!(e.df>0))return;
+    const ts=B.filter(b=>find(a,b)), k=ts.length, pairs=[];
+    if(opt.wt==='ctrl'){ const c0=ts.includes(opt.ctrl)?opt.ctrl:ts[0]; ts.forEach(b=>{ if(b!==c0)pairs.push([c0,b]); }); }
+    else for(let i=0;i<k;i++)for(let j=i+1;j<k;j++)pairs.push([ts[i],ts[j]]);
+    pairs.forEach(([b1,b2])=>{ const r=tP(find(a,b1),find(a,b2),e); comps.push({kind:'within',label:`${a}: ${b1} vs ${b2}`,a1:a,b1,a2:a,b2,t:r.t,df:r.df,k,ctrl:opt.wt==='ctrl'}); });
+  });
+  if(opt.bt) B.forEach(b=>{
+    const as=A.filter(a=>find(a,b)), k=as.length;
+    for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){
+      const a1=as[i], a2=as[j]; let r=null;
+      if(opt.m==='tw') r=tP(find(a1,b),find(a2,b),pooled);
+      else if(opt.m==='rm') r=pairedT(res.rm,b,a1,a2);
+      else if(find(a1,b).n>=2&&find(a2,b).n>=2){ const wv=welch(find(a1,b).values,find(a2,b).values); r={t:wv.t,df:wv.df}; }
+      if(r&&isFinite(r.t)&&r.df>0) comps.push({kind:'between',label:`${b}: ${a1} vs ${a2}`,a1,b1:b,a2,b2:b,t:r.t,df:r.df,k,ctrl:false});
+    }
+  });
+  comps.forEach(c=>c.p=tDistP(c.t,c.df));
+  if(opt.adj==='tukey') comps.forEach(c=>{ c.padj= c.ctrl? (c.k>2?dunnettP(c.t,c.k-1,c.df):c.p) : (c.k>2? tukeyP(Math.abs(c.t)*Math.SQRT2,c.k,c.df) : c.p); });
+  else if(opt.adj==='sidak'){ const m=comps.length; comps.forEach(c=>c.padj=Math.min(1,1-Math.pow(1-c.p,m))); }
+  else adjustP(comps,opt.adj);
+  res.comps=comps; return res;
+}
+// 統計パネルの表示切り替え
+function updateStatPanels(){
+  const g=isGrouped(), tw=designMode()==='twoway';
+  document.getElementById('gPanel').style.display=g?'block':'none';
+  document.getElementById('owStatPanel').style.display=g?'none':'block';
+  document.getElementById('twPanel').style.display=(g||tw)?'block':'none';
+  document.getElementById('twSigWrap').style.display=g?'none':'block';
+  document.getElementById('twHint').style.display=g?'none':'block';
+  document.getElementById('factorPanel').style.display=(tw&&!g)?'block':'none';
+  document.getElementById('gCtrlWrap').style.display=document.getElementById('gWithinType').value==='ctrl'?'block':'none';
+  // 対照の処理区の候補
+  const sel=document.getElementById('gCtrl'), prev=sel.value;
+  const names= g? getCells().Blevels : [];
+  sel.innerHTML=names.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+  if(names.includes(prev)) sel.value=prev;
+}
+function renderStatResultGrouped(model,host){
+  const {cells,gstats:g,errKind}=model; const f3=v=>isFinite(v)?v.toFixed(3):'—';
+  const pv=p=>!isFinite(p)?'—':(p<0.0001?'<0.0001':p.toPrecision(3));
+  const eLabel={sem:'SEM',sd:'SD',ci:'95%CI'}[errKind];
+  let h='<table><thead><tr><th>'+T('g_cluster')+'</th><th>'+T('g_trt')+'</th><th>n</th><th>'+T('sp_mean')+'</th><th>SD</th><th>'+eLabel+'</th></tr></thead><tbody>';
+  cells.forEach(c=>{ const n1=c.values.length<2; h+=`<tr><td>${escapeHtml(c.a)}</td><td>${escapeHtml(c.b)}</td><td>${c.values.length}</td><td>${f3(mean(c.values))}</td><td>${n1?'—':f3(sd(c.values))}</td><td>${n1?'—':f3(errValue(c.values,errKind))}</td></tr>`; });
+  h+='</tbody></table>';
+  if(model.anyN1){ h+='<div class="small-muted">'+T(model.allN1?'n1_all':'n1_some')+'</div>'; host.innerHTML=h; return; }
+  if(!g){ host.innerHTML=h; return; }
+  h+=`<div style="margin-top:10px;font-weight:600">${T('gm_'+g.method)}</div>`;
+  g.notes.forEach(n=>h+=`<div class="err">${escapeHtml(n)}</div>`);
+  const row=(nm,e)=>`<tr><td style="text-align:left">${nm}</td><td>${f3(e.ss)}</td><td>${e.df}</td><td>${e.F!=null?f3(e.F):'—'}</td><td>${e.p!=null?pv(e.p):'—'}</td><td>${e.p!=null&&isFinite(e.p)?stars(e.p):''}</td></tr>`;
+  const head='<table style="margin-top:4px"><thead><tr><th>'+T('tw_source')+'</th><th>SS</th><th>df</th><th>F</th><th>p</th><th></th></tr></thead><tbody>';
+  if(g.method==='tw'&&g.anova){ const a=g.anova;
+    h+=head+row(T('g_cluster')+T('tw_main'),a.A)+row(T('g_trt')+T('tw_main'),a.B)+row(T('g_cluster')+' × '+T('g_trt')+T('tw_inter'),a.AB)+row(T('tw_resid'),{ss:a.error.ss,df:a.error.df})+'</tbody></table>';
+  }
+  if(g.method==='rm'&&g.rm){ const r=g.rm;
+    h+=head+row(T('g_trt')+T('g_between_s'),r.B)+row(T('g_subj'),{ss:r.S.ss,df:r.S.df})+row(T('g_cluster')+T('g_within_s'),r.W)+row(T('g_cluster')+' × '+T('g_trt'),r.WB)+row(T('tw_resid'),{ss:r.E.ss,df:r.E.df})+'</tbody></table>';
+    h+=`<div class="small-muted">${fmtT('g_rm_note',{n:r.Nsub,d:r.dropped})}</div>`;
+  }
+  if(g.method==='per'){
+    h+='<table style="margin-top:4px"><thead><tr><th>'+T('g_cluster')+'</th><th>F</th><th>df</th><th>p</th><th></th></tr></thead><tbody>';
+    g.per.forEach(x=>h+=`<tr><td>${escapeHtml(x.a)}</td><td>${f3(x.F)}</td><td>${x.dfb}, ${x.dfw}</td><td>${pv(x.p)}</td><td>${stars(x.p)}</td></tr>`);
+    h+='</tbody></table>';
+  }
+  if(g.comps.length){
+    h+=`<div style="margin-top:10px;font-weight:600">${T('g_comps')}</div><table style="margin-top:4px"><thead><tr><th>${T('sp_comparison')}</th><th>${T('g_kind')}</th><th>t</th><th>df</th><th>${T('sp_praw')}</th><th>${T('sp_padj')}</th><th></th></tr></thead><tbody>`;
+    g.comps.forEach(c=>h+=`<tr><td style="text-align:left">${escapeHtml(c.label)}</td><td>${T(c.kind==='within'?'g_kw':'g_kb')}</td><td>${f3(c.t)}</td><td>${(+c.df.toFixed(1))}</td><td>${pv(c.p)}</td><td>${pv(c.padj)}</td><td>${stars(c.padj)}</td></tr>`);
+    h+='</tbody></table>';
+    h+=`<div class="small-muted">${T('g_adjnote_'+g.adj)} ${T('g_errnote_'+g.method)}</div>`;
+  } else if(g.method!=='none'&&!g.notes.length){ h+=`<div class="small-muted">${T('g_nocomp')}</div>`; }
+  host.innerHTML=h;
+}
+function groupedStatRows(model,R){
+  const {cells,gstats:g,errKind}=model; const eLabel={sem:'SEM',sd:'SD',ci:'95%CI'}[errKind];
+  R('Descriptive statistics'); R('Cluster','Treatment','n','Mean','SD',eLabel);
+  cells.forEach(c=>{ const n1=c.values.length<2; R(c.a,c.b,c.values.length,pnum(mean(c.values)),n1?'':pnum(sd(c.values)),n1?'':pnum(errValue(c.values,errKind))); });
+  if(model.anyN1){ R(''); R(model.allN1?'n=1: plain bar chart, no statistical test':'Some cells have n=1: statistical tests skipped'); return; }
+  if(!g||g.method==='none')return;
+  R(''); R({tw:'Two-way ANOVA (Cluster x Treatment, Type III SS)',rm:'Repeated-measures two-way ANOVA (Treatment between, Cluster within; no sphericity correction)',per:'One-way ANOVA within each cluster'}[g.method]);
+  g.notes.forEach(n=>R(n));
+  const ar=(nm,e)=>R(nm,pnum(e.ss),e.df,e.F!=null?pnum(e.F):'',e.p!=null?ppval(e.p):'',e.p!=null&&isFinite(e.p)?stars(e.p):'');
+  if(g.method==='tw'&&g.anova){ const a=g.anova; R('Source','SS','df','F','p','sig'); ar('Cluster',a.A); ar('Treatment',a.B); ar('Cluster x Treatment',a.AB); ar('Residual',{ss:a.error.ss,df:a.error.df}); }
+  if(g.method==='rm'&&g.rm){ const r=g.rm; R('Source','SS','df','F','p','sig'); ar('Treatment (between)',r.B); ar('Subjects (error)',{ss:r.S.ss,df:r.S.df}); ar('Cluster (within)',r.W); ar('Cluster x Treatment',r.WB); ar('Residual',{ss:r.E.ss,df:r.E.df}); R('Subjects used',r.Nsub,'dropped (incomplete)',r.dropped); }
+  if(g.method==='per'){ R('Cluster','F','df1','df2','p','sig'); g.per.forEach(x=>R(x.a,pnum(x.F),x.dfb,x.dfw,ppval(x.p),stars(x.p))); }
+  if(g.comps.length){ R(''); R('Multiple comparisons (adjustment: '+g.adj+')'); R('Comparison','Type','t','df','p_raw','p_adj','sig');
+    g.comps.forEach(c=>R(c.label,c.kind,pnum(c.t),pnum(c.df),ppval(c.p),ppval(c.padj),stars(c.padj))); }
+}
+function loadDemoGrouped(){
+  const v=[[12.1,15.8,9.4,13.0,18.9,10.2],[11.5,16.2,10.1,12.2,19.5,10.8],[13.0,14.9,8.8,13.6,17.6,9.9],
+           [12.7,17.1,9.9,13.1,20.3,10.6],[11.9,15.5,10.5,12.5,18.8,11.1],[12.4,16.8,9.1,13.4,19.9,9.7]];
+  const g=[['Day 1','','','Day 2','',''],['Trt 1','Trt 2','Trt 3','Trt 1','Trt 2','Trt 3']].concat(v.map(r=>r.map(String)));
+  ORIENT='h'; GRID=padGrid(g); ACTIVE_T=null; ACTIVE_G=null;
+  SEL={ivL:[],ivN:[],dvL:[],dvN:[]};
+  GRPS=[{name:{r:0,c:0},labs:[{r1:1,c1:0,r2:1,c2:2}],nums:[{r1:2,c1:0,r2:7,c2:2}]},
+        {name:{r:0,c:3},labs:[{r1:1,c1:3,r2:1,c2:5}],nums:[{r1:2,c1:3,r2:7,c2:5}]}];
+  document.getElementById('pasteInfo').textContent='';
+  dataChanged();
+}
+
+/* ============================================================
+   二元配置（two-way）: セル抽出・Type III ANOVA・事後検定
+   ============================================================ */
+function getCells(){
+  const d=resolveData();
+  if(d.mode==='grouped'){   // まとまり＝X軸のまとまり（要因A）、処理区＝色分け（要因B）
+    const cells=[], A=[], B=[];
+    d.clusters.forEach(cl=>{ A.push(cl.name); cl.trts.forEach(t=>{ if(!B.includes(t.name))B.push(t.name); cells.push({a:cl.name,b:t.name,name:cl.name+' / '+t.name,values:t.values,raw:t.raw}); }); });
+    return {cells,Alevels:A,Blevels:B};
+  }
+  // 各群＝1セル。要因A/B水準が両方入っている群のみ採用
+  const cells=[], aSeen=[], bSeen=[];
+  getGroups().forEach(g=>{
+    const av=(FA[g.name]||'').trim(), bv=(FB[g.name]||'').trim();
+    if(!av||!bv)return;
+    if(!aSeen.includes(av))aSeen.push(av);
+    if(!bSeen.includes(bv))bSeen.push(bv);
+    cells.push({a:av,b:bv,name:g.name,values:g.values});
+  });
+  return {cells, Alevels:aSeen, Blevels:bSeen};
+}
+// 線形方程式 Ax=b（Gauss-Jordan）
+function solveLin(A,b){
+  const n=A.length; const M=A.map((r,i)=>r.concat([b[i]]));
+  for(let c=0;c<n;c++){
+    let piv=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[piv][c]))piv=r;
+    [M[c],M[piv]]=[M[piv],M[c]];
+    const d=M[c][c]; if(Math.abs(d)<1e-12)continue;
+    for(let j=c;j<=n;j++)M[c][j]/=d;
+    for(let r=0;r<n;r++){ if(r===c)continue; const f=M[r][c]; for(let j=c;j<=n;j++)M[r][j]-=f*M[c][j]; }
+  }
+  return M.map(r=>r[n]);
+}
+// 列集合に対するOLSの残差平方和
+function olsRSS(cols,y){
+  const N=y.length,p=cols.length;
+  const XtX=Array.from({length:p},()=>new Array(p).fill(0)), Xty=new Array(p).fill(0);
+  for(let i=0;i<p;i++){ for(let j=0;j<p;j++){ let s=0; for(let r=0;r<N;r++)s+=cols[i][r]*cols[j][r]; XtX[i][j]=s; } let s=0; for(let r=0;r<N;r++)s+=cols[i][r]*y[r]; Xty[i]=s; }
+  const beta=solveLin(XtX,Xty);
+  let rss=0; for(let r=0;r<N;r++){ let yh=0; for(let j=0;j<p;j++)yh+=cols[j][r]*beta[j]; rss+=(y[r]-yh)*(y[r]-yh); }
+  return rss;
+}
+// sum-to-zero（効果）コーディング列
+function sumContrasts(levelOf,levels){
+  const L=levels.length,cols=[];
+  for(let k=0;k<L-1;k++) cols.push(levelOf.map(lv=> lv===levels[k]?1:(lv===levels[L-1]?-1:0)));
+  return cols;
+}
+function twoWayANOVA(cells,Alevels,Blevels){
+  const y=[],aOf=[],bOf=[];
+  cells.forEach(cl=>cl.values.forEach(v=>{ y.push(v); aOf.push(cl.a); bOf.push(cl.b); }));
+  const N=y.length, one=new Array(N).fill(1);
+  const Ac=sumContrasts(aOf,Alevels), Bc=sumContrasts(bOf,Blevels);
+  const ABc=[]; Ac.forEach(ca=>Bc.forEach(cb=>ABc.push(ca.map((v,r)=>v*cb[r]))));
+  const full=[one,...Ac,...Bc,...ABc];
+  const p=full.length, dfErr=N-p;
+  if(dfErr<=0)return null;
+  const rssF=olsRSS(full,y), MSE=rssF/dfErr;
+  const ssOf=excl=>olsRSS(full.filter(c=>!excl.includes(c)),y)-rssF;
+  const ssA=ssOf(Ac), ssB=ssOf(Bc), ssAB=ssOf(ABc);
+  const dfA=Ac.length||1, dfB=Bc.length||1, dfAB=ABc.length||1;
+  const FA=(ssA/dfA)/MSE, FB=(ssB/dfB)/MSE, FAB=(ssAB/dfAB)/MSE;
+  return { N, Alevels, Blevels,
+    A:{ss:ssA,df:dfA,F:FA,p:fDistP(FA,dfA,dfErr)},
+    B:{ss:ssB,df:dfB,F:FB,p:fDistP(FB,dfB,dfErr)},
+    AB:{ss:ssAB,df:dfAB,F:FAB,p:fDistP(FAB,dfAB,dfErr)},
+    error:{ss:rssF,df:dfErr,ms:MSE} };
+}
+// 事後検定（プールした誤差分散 MSE, dfErr を使用）
+function twoWayPosthoc(cells,Alevels,Blevels,MSE,dfErr){
+  const k=cells.length;
+  const cm=cells.map(c=>({...c,m:mean(c.values),n:c.values.length}));
+  const find=(a,b)=>cm.find(c=>c.a===a&&c.b===b);
+  // 1) 全セル間 Tukey HSD
+  const tukey=[];
+  for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){
+    const q=Math.abs(cm[i].m-cm[j].m)/Math.sqrt(MSE/2*(1/cm[i].n+1/cm[j].n));
+    tukey.push({i,j,iName:cm[i].name,jName:cm[j].name,q,padj:tukeyP(q,k,dfErr)});
+  }
+  // 2) 単純主効果（プール誤差のt検定 + Holm補正、ファミリ内）
+  const simple=[];
+  const tt=(c1,c2,lab)=>{ const t=(c1.m-c2.m)/Math.sqrt(MSE*(1/c1.n+1/c2.n)); simple.push({label:lab,t,df:dfErr,p:tDistP(t,dfErr),a1:c1.a,b1:c1.b,a2:c2.a,b2:c2.b}); };
+  // A の単純効果（各B水準で A 全ペア）
+  Blevels.forEach(b=>{ for(let i=0;i<Alevels.length;i++)for(let j=i+1;j<Alevels.length;j++){ const c1=find(Alevels[i],b),c2=find(Alevels[j],b); if(c1&&c2) tt(c1,c2,`${Alevels[i]} vs ${Alevels[j]} @ ${b}`); } });
+  // B の単純効果（各A水準で B 全ペア）
+  Alevels.forEach(a=>{ for(let i=0;i<Blevels.length;i++)for(let j=i+1;j<Blevels.length;j++){ const c1=find(a,Blevels[i]),c2=find(a,Blevels[j]); if(c1&&c2) tt(c1,c2,`${Blevels[i]} vs ${Blevels[j]} @ ${a}`); } });
+  adjustP(simple,'holm');
+  // 3) 主効果の周辺比較（周辺平均, プール誤差; Holm）
+  const marg=[];
+  const margMean=(getLv,levels)=>levels.map(lv=>{ const cs=cm.filter(getLv(lv)); const n=cs.reduce((s,c)=>s+c.n,0); const m=cs.reduce((s,c)=>s+c.m*c.n,0)/n; return {lv,m,n}; });
+  const Am=margMean(lv=>c=>c.a===lv,Alevels), Bm=margMean(lv=>c=>c.b===lv,Blevels);
+  const margPair=(arr,fac)=>{ for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){ const t=(arr[i].m-arr[j].m)/Math.sqrt(MSE*(1/arr[i].n+1/arr[j].n)); marg.push({label:`${fac}: ${arr[i].lv} vs ${arr[j].lv}`,t,df:dfErr,p:tDistP(t,dfErr)}); } };
+  margPair(Am,'A'); margPair(Bm,'B'); adjustP(marg,'holm');
+  return {tukey,simple,marg,cellMeans:cm};
+}
+
+/* -------------------- パレット / 色 -------------------- */
+const PRISM=["#3b6fb6","#e0792b","#46a06b","#c0405a","#8157a6","#7d6b5b","#d36fb0","#9aa23a"];
+let customColors={};
+function colorFor(i,name){
+  const pal=document.getElementById('palette').value;
+  if(pal==='mono')return "#ffffff";
+  if(pal==='custom')return customColors[name]||PRISM[i%PRISM.length];
+  return PRISM[i%PRISM.length];
+}
+function strokeFor(i,name){
+  const pal=document.getElementById('palette').value;
+  if(pal==='mono')return "#000000";
+  return shade(colorFor(i,name),-25);
+}
+function shade(hex,pct){
+  const c=hex.replace('#',''); let r=parseInt(c.substr(0,2),16),g=parseInt(c.substr(2,2),16),b=parseInt(c.substr(4,2),16);
+  r=Math.max(0,Math.min(255,r+pct));g=Math.max(0,Math.min(255,g+pct));b=Math.max(0,Math.min(255,b+pct));
+  return "#"+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function refreshSwatches(){
+  const pal=document.getElementById('palette').value;
+  const host=document.getElementById('swatches');
+  if(pal!=='custom'){host.innerHTML='';return;}
+  // 一元配置=群（列）ごと / 二元配置=要因Bの水準ごと
+  let items;
+  if(designMode()==='twoway'||isGrouped()){ items=getCells().Blevels; }
+  else if(resolveData().mode==='xy'){ items=[resolveData().dvName||'Y']; }
+  else { items=getGroups().map(g=>g.name); }
+  let h='';
+  items.forEach((nm,i)=>{
+    const col=customColors[nm]||PRISM[i%PRISM.length];
+    h+=`<div class="swatchrow"><input type="color" data-name="${escapeHtml(nm)}" value="${col}"><span>${escapeHtml(nm)}</span></div>`;
+  });
+  host.innerHTML=h || '<div class="small-muted">'+(designMode()==='twoway'?(LANG==='en'?'Enter Factor B levels to assign colors.':'要因Bの水準を入力すると色を指定できます。'):'')+'</div>';
+  host.querySelectorAll('input[type=color]').forEach(inp=>{
+    inp.addEventListener('input',()=>{ customColors[inp.getAttribute('data-name')]=inp.value; render(); });
+  });
+}
+
+/* -------------------- 軸の目盛 -------------------- */
+function niceNum(range,round){
+  const exp=Math.floor(Math.log10(range));
+  const f=range/Math.pow(10,exp); let nf;
+  if(round){ nf = f<1.5?1: f<3?2: f<7?5:10; }
+  else { nf = f<=1?1: f<=2?2: f<=5?5:10; }
+  return nf*Math.pow(10,exp);
+}
+function axisTicks(min,max,maxTicks=6){
+  if(min===max){min-=1;max+=1;}
+  const range=niceNum(max-min,false);
+  const step=niceNum(range/(maxTicks-1),true);
+  const nmin=Math.floor(min/step)*step, nmax=Math.ceil(max/step)*step;
+  const ticks=[];
+  for(let v=nmin;v<=nmax+step*0.5;v+=step) ticks.push(Math.round(v/step)*step);
+  return {ticks,nmin,nmax,step};
+}
+
+/* ============================================================
+   軸の目盛り（線形 / 対数 底10・底2・自然対数）
+   ============================================================ */
+const SUPMAP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function scaleOf(kind){
+  const base={log10:10,log2:2,ln:Math.E}[kind];
+  if(!base) return {log:false,kind:'lin'};
+  const lb=Math.log(base);
+  return {log:true,kind,base,f:v=>Math.log(v)/lb,inv:u=>Math.pow(base,u),sym:kind==='ln'?'e':String(base)};
+}
+// 対数目盛りの数字: exp=べき乗(10³) / num=数値(1000) / log=対数値(3)
+function logTickLabel(SC,u){
+  const st=document.getElementById('logLabel').value;
+  const ui=Math.round(u), isInt=Math.abs(u-ui)<1e-9;
+  if(st==='log') return {label:isInt?String(ui).replace('-','−'):fmtNum(u)};
+  if(st==='num'||!isInt){ const v=SC.inv(u); return {label:fmtLogNum(v)}; }
+  return {label:SC.sym, sup:String(ui).replace('-','−')};
+}
+function fmtLogNum(v){
+  if(v>=1e6||v<1e-4) return v.toExponential(0).replace('e+','e');
+  if(Math.abs(v-Math.round(v))<1e-9*Math.max(1,v)) return String(Math.round(v));
+  return String(+v.toPrecision(3));
+}
+/* 軸を作る。戻り値: {log,lo,hi(元の値),toPx(v),ticks:[{v,major,label,sup}]}
+   o: kind, dataMin, dataMax, posMin(正の最小値), umin/umax(手入力), autoMin/autoMax(線形の自動範囲),
+      p0/len(px), horiz, nBars/fs(有意差バーの段数), headFrac(対数の上側余白) */
+function makeAxis(o){
+  const SC=scaleOf(o.kind);
+  const stackNeed=o.nBars>0? 14+o.nBars*(o.fs*1.7+10)+o.fs*1.1+4 : 0;
+  const map=(t,lo,hi)=> o.horiz? o.p0+(t-lo)/(hi-lo)*o.len : o.p0+o.len-(t-lo)/(hi-lo)*o.len;
+  if(!SC.log){
+    const ax=axisTicks(isFinite(o.umin)?o.umin:o.autoMin, isFinite(o.umax)?o.umax:o.autoMax);
+    const lo=isFinite(o.umin)?o.umin:ax.nmin; let hi=isFinite(o.umax)?o.umax:ax.nmax;
+    if(!isFinite(o.umax)&&o.nBars>0){ const nf=Math.min(0.85,(stackNeed+10)/o.len); const need=(o.dataMax-nf*lo)/(1-nf); if(need>hi)hi=need; }
+    let tv=ax.ticks;
+    if(!isFinite(o.umax)&&hi>ax.nmax+1e-9){ hi=Math.ceil(hi/ax.step-1e-9)*ax.step; tv=[]; for(let v=ax.nmin;v<=hi+ax.step*1e-6;v+=ax.step)tv.push(Math.round(v/ax.step)*ax.step); }
+    return {log:false,lo,hi,toPx:v=>map(v,lo,hi),
+      ticks:tv.filter(t=>t>=lo-1e-9&&t<=hi+1e-9).map(t=>({v:t,major:true,label:fmtNum(t)}))};
+  }
+  // 対数: 目盛りは底のべき乗（10⁰,10¹,…）。範囲はべき乗の単位で切りそろえる
+  const hasPos=isFinite(o.posMin)&&o.posMin>0;
+  const uMax= o.dataMax>0? SC.f(o.dataMax) : (hasPos?SC.f(o.posMin):1);
+  let lo= (isFinite(o.umin)&&o.umin>0)? SC.f(o.umin) : (hasPos? Math.floor(SC.f(o.posMin)+1e-9) : 0);
+  let hi= (isFinite(o.umax)&&o.umax>0)? SC.f(o.umax) : Math.ceil(uMax+(o.headFrac?(uMax-lo)*o.headFrac:0)-1e-9);
+  if(!(hi>lo)) hi=lo+1;
+  if(!(isFinite(o.umax)&&o.umax>0)&&o.nBars>0){ const nf=Math.min(0.85,(stackNeed+10)/o.len); const need=(uMax-nf*lo)/(1-nf); if(need>hi)hi=need; }   // 有意差バー用の余白は切り上げない（1桁ぶん無駄に空くのを防ぐ）
+  const span=hi-lo, step=span>12?Math.ceil(span/8):1, ticks=[];
+  for(let u=Math.ceil(lo-1e-9);u<=hi+1e-9;u+=step){ ticks.push({v:SC.inv(u),major:true,...logTickLabel(SC,u)}); }
+  if(SC.base===10&&step===1){ for(let k=Math.floor(lo);k<hi;k++)for(let d=2;d<=9;d++){ const v=d*Math.pow(10,k), u=SC.f(v); if(u>lo+1e-9&&u<hi-1e-9)ticks.push({v,major:false}); } }
+  const toPx=v=>{ if(!(v>0)) return o.horiz? o.p0 : o.p0+o.len; return map(SC.f(v),lo,hi); };
+  return {log:true,lo:SC.inv(lo),hi:SC.inv(hi),toPx,ticks};
+}
+function drawYTicks(P,A,plotX,fs,lineW){
+  A.ticks.forEach(t=>{ const py=A.toPx(t.v);
+    P({t:'line',x1:plotX,y1:py,x2:plotX-(t.major?5:3),y2:py,stroke:'#000',sw:t.major?lineW:lineW*0.7});
+    if(t.major&&t.label!=null) P({t:'text',x:plotX-8,y:py+fs*0.35,s:t.label,sup:t.sup,size:fs*0.85,anchor:'end',font:FONT}); });
+}
+function drawXTicks(P,A,y0,fs,lineW){
+  A.ticks.forEach(t=>{ const px=A.toPx(t.v);
+    P({t:'line',x1:px,y1:y0,x2:px,y2:y0+(t.major?5:3),stroke:'#000',sw:t.major?lineW:lineW*0.7});
+    if(t.major&&t.label!=null) P({t:'text',x:px,y:y0+fs+6,s:t.label,sup:t.sup,size:fs*0.85,anchor:'middle',font:FONT}); });
+}
+function posMinOf(arr){ let m=Infinity; arr.forEach(v=>{ if(v>0&&v<m)m=v; }); return m; }
+
+/* -------------------- 統計補助（描画用） -------------------- */
+function errValue(vals,kind){ if(kind==='sd')return sd(vals); if(kind==='ci')return ci95(vals); return sem(vals); }
+function quantile(sorted,q){
+  const pos=(sorted.length-1)*q, base=Math.floor(pos), rest=pos-base;
+  return sorted[base+1]!==undefined? sorted[base]+rest*(sorted[base+1]-sorted[base]) : sorted[base];
+}
+function kde(vals,grid,h){
+  return grid.map(x=>{
+    let s=0; vals.forEach(v=>{const u=(x-v)/h; s+=Math.exp(-0.5*u*u)/Math.sqrt(2*Math.PI);});
+    return s/(vals.length*h);
+  });
+}
+// deterministic jitter (seeded)
+function seededJitter(n,seed){
+  let s=seed*9301+49297; const out=[];
+  for(let i=0;i<n;i++){ s=(s*9301+49297)%233280; out.push(((s/233280)*2-1)); }
+  return out;
+}
+
+/* ============================================================
+   描画: プリミティブモデル
+   prim 種類: rect, line, circ, poly(path), text
+   座標は左上原点 (y下向き), 単位 px
+   ============================================================ */
+function buildPrimitives(){
+  const groups=getGroups();
+  if(groups.length===0) return null;
+
+  // n=1 しかない場合は普通の棒グラフ（誤差バー・個々の点・統計なし）
+  const allN1=groups.every(g=>g.values.length<2), anyN1=groups.some(g=>g.values.length<2);
+  const type= allN1? 'bar' : document.querySelector('#plotSeg .active').dataset.type;
+  const errKind=document.querySelector('#errSeg .active').dataset.err;
+  const errBoth=document.getElementById('errBoth').checked;
+  const showPoints=document.getElementById('showPoints').checked && !allN1;
+  const showMeanLine=document.getElementById('showMeanLine').checked;
+  const fs=parseFloat(document.getElementById('fontSize').value)||16;
+  const W=parseFloat(document.getElementById('figW').value)||520;
+  let H=parseFloat(document.getElementById('figH').value)||420;
+  const barWFrac=parseFloat(document.getElementById('barW').value)||0.6;
+  const ptSize=parseFloat(document.getElementById('ptSize').value)||3.2;
+  const jitterFrac=parseFloat(document.getElementById('jitter').value)||0.18;
+  const lineW=parseFloat(document.getElementById('lineW').value)||1.5;
+  const capFrac=parseFloat(document.getElementById('capW').value)||0.18;
+  const ptOutline=document.getElementById('ptOutline').checked;
+  const topRight=document.getElementById('topRightSpines').checked;
+  const title=document.getElementById('title').value.trim();
+  const xlab=document.getElementById('xlab').value.trim();
+  const ylab=document.getElementById('ylab').value.trim()||resolveData().dvName;
+
+  // 統計
+  const statTest=document.getElementById('statTest').value;
+  const sigOnly=document.getElementById('sigOnly').checked;
+  const showNS=document.getElementById('showNS').checked;
+  const sigStyle=document.getElementById('sigStyle').value;
+  const posthoc=document.getElementById('posthoc').value;
+  const controlIdx=parseInt(document.getElementById('control').value)||0;
+  const sig= anyN1? {pairs:[],omnibus:null,skippedN1:true} : computeStats(groups,statTest,posthoc,controlIdx);
+
+  const prims=[];
+  const P=(o)=>prims.push(o);
+
+  // レイアウト余白
+  const padL=58+(ylab?fs:0), padR=topRight?14:18, padT=22+(title?fs+8:0);
+  // 群名が長くて重なる場合は縦書き（-90°）にして、その分だけ下余白を広げる
+  const labWs=groups.map(g=>ctxTextW(g.name,fs)), maxLabW=Math.max(0,...labWs);
+  const rotLab=maxLabW>((W-padL-padR)/groups.length)*0.92;
+  const labH= rotLab? maxLabW+12 : fs+6;
+  const padB=labH+24+(xlab?fs+4:0);
+  H+=labH-(fs+6);   // 縦書きで増えた分だけ図を高くして、グラフ部分の高さは保つ
+  const plotX=padL, plotW=W-padL-padR;
+  const k=groups.length;
+  const slot=plotW/k;
+  const centers=groups.map((g,i)=>plotX+slot*(i+0.5));
+  const halfBar=slot*barWFrac/2;
+
+  // Yレンジ決定
+  let dataMin=Infinity,dataMax=-Infinity;
+  groups.forEach(g=>{
+    const n1=g.values.length<2;
+    const m=mean(g.values), e=n1?0:errValue(g.values,errKind);
+    g._mean=m; g._err=e; g._noErr=n1; g._sd=n1?NaN:sd(g.values);
+    const srt=[...g.values].sort((a,b)=>a-b);
+    g._sorted=srt; g._min=srt[0]; g._max=srt[srt.length-1];
+    g._q1=quantile(srt,0.25); g._med=quantile(srt,0.5); g._q3=quantile(srt,0.75);
+    const iqr=g._q3-g._q1;
+    g._loW=srt.find(v=>v>=g._q1-1.5*iqr); g._hiW=[...srt].reverse().find(v=>v<=g._q3+1.5*iqr);
+    dataMin=Math.min(dataMin,g._min,m-(errBoth?e:0));
+    dataMax=Math.max(dataMax,g._max,m+e);
+  });
+  if(type==='bar'){ dataMin=Math.min(dataMin,0); }
+  // 有意差バー用の余白: showNS=全表示 / padj<0.05=有意は常に表示 / sigOnly解除=全表示
+  const visiblePairs=sig.pairs.filter(p=> showNS || p.padj<0.05 || !sigOnly);
+  const nBars=visiblePairs.length;
+
+  let ymin=parseFloat(document.getElementById('ymin').value);
+  let ymax=parseFloat(document.getElementById('ymax').value);
+  const span=dataMax-dataMin||1;
+  let autoMin = type==='bar'?Math.min(0,dataMin):dataMin-span*0.08;
+  let autoMax = dataMax+span*0.08;
+
+  // 有意差バーの段数が多く図の高さに収まらない場合は図自体を自動で高くする（見切れ防止）
+  if(nBars>0){
+    const barStackPx=14+nBars*(fs*1.7+10)+fs*1.1+4;
+    const minPlotH=(barStackPx+10)/0.7, curPlotH=H-padT-padB;
+    if(curPlotH<minPlotH) H+=(minPlotH-curPlotH);
+  }
+  const plotY=padT, plotH=H-padT-padB;
+  const yKind=document.getElementById('yScale').value;
+  const posMin=posMinOf([].concat(...groups.map(g=>[...g.values,g._mean,g._mean-(errBoth?g._err:0)])));
+  const YA=makeAxis({kind:yKind,dataMin,dataMax,posMin,umin:ymin,umax:ymax,autoMin,autoMax,p0:plotY,len:plotH,nBars,fs});
+  const yLo=YA.lo, yHi=YA.hi, yToPx=YA.toPx;
+  const logHidden= YA.log? groups.reduce((s,g)=>s+g.values.filter(v=>!(v>0)).length,0) : 0;
+
+  // 背景
+  P({t:'rect',x:0,y:0,w:W,h:H,fill:'#ffffff',stroke:'none',sw:0});
+
+  // 軸目盛 + グリッドラベル
+  drawYTicks(P,YA,plotX,fs,lineW);
+  // 軸線
+  P({t:'line',x1:plotX,y1:plotY,x2:plotX,y2:plotY+plotH,stroke:'#000',sw:lineW});      // Y
+  P({t:'line',x1:plotX,y1:plotY+plotH,x2:plotX+plotW,y2:plotY+plotH,stroke:'#000',sw:lineW}); // X
+  if(topRight){
+    P({t:'line',x1:plotX+plotW,y1:plotY,x2:plotX+plotW,y2:plotY+plotH,stroke:'#000',sw:lineW});
+    P({t:'line',x1:plotX,y1:plotY,x2:plotX+plotW,y2:plotY,stroke:'#000',sw:lineW});
+  }
+
+  // 各グループ描画
+  groups.forEach((g,i)=>{
+    const cx=centers[i], col=colorFor(i,g.name), strk=strokeFor(i,g.name);
+    const cap=slot*capFrac/2;
+
+    if(type==='bar'){
+      const y0=yToPx(Math.max(yLo,0)), yM=yToPx(g._mean);
+      P({t:'rect',x:cx-halfBar,y:Math.min(y0,yM),w:halfBar*2,h:Math.abs(y0-yM),fill:col,stroke:strk,sw:lineW});
+      // 誤差バー（n=1 の群は描かない）
+      if(!g._noErr){
+      const top=yToPx(g._mean+g._err);
+      P({t:'line',x1:cx,y1:yM,x2:cx,y2:top,stroke:'#000',sw:lineW});
+      P({t:'line',x1:cx-cap,y1:top,x2:cx+cap,y2:top,stroke:'#000',sw:lineW});
+      if(errBoth){const bot=yToPx(g._mean-g._err);P({t:'line',x1:cx,y1:yM,x2:cx,y2:bot,stroke:'#000',sw:lineW});P({t:'line',x1:cx-cap,y1:bot,x2:cx+cap,y2:bot,stroke:'#000',sw:lineW});}
+      }
+    }
+
+    if(type==='box'){
+      const xb=cx-halfBar, wb=halfBar*2;
+      const q1=yToPx(g._q1), q3=yToPx(g._q3), md=yToPx(g._med), lw=yToPx(g._loW), hw=yToPx(g._hiW);
+      P({t:'line',x1:cx,y1:q1,x2:cx,y2:lw,stroke:'#000',sw:lineW});
+      P({t:'line',x1:cx,y1:q3,x2:cx,y2:hw,stroke:'#000',sw:lineW});
+      P({t:'line',x1:cx-cap,y1:lw,x2:cx+cap,y2:lw,stroke:'#000',sw:lineW});
+      P({t:'line',x1:cx-cap,y1:hw,x2:cx+cap,y2:hw,stroke:'#000',sw:lineW});
+      P({t:'rect',x:xb,y:Math.min(q1,q3),w:wb,h:Math.abs(q1-q3),fill:col,stroke:strk,sw:lineW});
+      P({t:'line',x1:xb,y1:md,x2:xb+wb,y2:md,stroke:'#000',sw:lineW*1.3});
+    }
+
+    if(type==='violin'){
+      const n=g.values.length;
+      const bw=1.06*(g._sd||1)*Math.pow(n,-0.2)||1;
+      const lo=g._min-bw, hi=g._max+bw; const M=48;
+      const grid=[]; for(let m=0;m<M;m++) grid.push(lo+(hi-lo)*m/(M-1));
+      const dens=kde(g.values,grid,bw||1e-6);
+      const dmax=Math.max(...dens)||1;
+      const wScale=halfBar/dmax;
+      let path="";
+      // 右側 下→上
+      grid.forEach((gv,m)=>{ const px=cx+dens[m]*wScale, py=yToPx(gv); path+=(m===0?"M":"L")+px.toFixed(2)+","+py.toFixed(2)+" "; });
+      // 左側 上→下
+      for(let m=M-1;m>=0;m--){ const px=cx-dens[m]*wScale, py=yToPx(grid[m]); path+="L"+px.toFixed(2)+","+py.toFixed(2)+" "; }
+      path+="Z";
+      P({t:'path',d:path,fill:col,stroke:strk,sw:lineW,pts:violinPts(grid,dens,cx,wScale,yToPx)});
+      // 中央値マーカー
+      const md=yToPx(g._med);
+      P({t:'line',x1:cx-halfBar*0.25,y1:md,x2:cx+halfBar*0.25,y2:md,stroke:'#000',sw:lineW});
+    }
+
+    if(type==='scatter' || showMeanLine && (type==='box'||type==='violin')){
+      if(type==='scatter'){
+        const yM=yToPx(g._mean);
+        P({t:'line',x1:cx-halfBar,y1:yM,x2:cx+halfBar,y2:yM,stroke:'#000',sw:lineW*1.4});
+        if(!g._noErr){
+        const top=yToPx(g._mean+g._err), bot=yToPx(g._mean-g._err);
+        P({t:'line',x1:cx,y1:top,x2:cx,y2:errBoth?bot:yM,stroke:'#000',sw:lineW});
+        P({t:'line',x1:cx-cap,y1:top,x2:cx+cap,y2:top,stroke:'#000',sw:lineW});
+        if(errBoth){P({t:'line',x1:cx-cap,y1:bot,x2:cx+cap,y2:bot,stroke:'#000',sw:lineW});}
+        }
+      } else if(!g._noErr){
+        const yM=yToPx(g._mean), top=yToPx(g._mean+g._err), bot=yToPx(g._mean-g._err);
+        P({t:'line',x1:cx+halfBar*0.55,y1:top,x2:cx+halfBar*0.55,y2:bot,stroke:'#000',sw:lineW});
+        P({t:'line',x1:cx+halfBar*0.4,y1:yM,x2:cx+halfBar*0.7,y2:yM,stroke:'#000',sw:lineW*1.3});
+      }
+    }
+
+    // 個々の点
+    if(showPoints){
+      const jit=seededJitter(g.values.length,i+1);
+      const fill = type==='scatter' ? (document.getElementById('palette').value==='mono'?'#000':col) : (document.getElementById('palette').value==='mono'?'#000':shade(col,-15));
+      g.values.forEach((v,idx)=>{
+        if(YA.log&&!(v>0))return;   // 対数軸では0以下は描けない
+        const px=cx+jit[idx]*slot*jitterFrac;
+        P({t:'circ',cx:px,cy:yToPx(v),r:ptSize,fill:fill,stroke:ptOutline?'#000':'none',sw:ptOutline?lineW*0.6:0});
+      });
+    }
+
+    // X軸ラベル（グループ名）: 長い場合は縦書き
+    if(rotLab) P({t:'text',x:cx+fs*0.35,y:plotY+plotH+8,s:g.name,size:fs,anchor:'end',font:FONT,rot:-90});
+    else P({t:'text',x:cx,y:plotY+plotH+fs+6,s:g.name,size:fs,anchor:'middle',font:FONT});
+  });
+
+  // 有意差バー
+  let level=0;
+  const baseY = yToPx(dataMax) - 14;
+  visiblePairs.sort((a,b)=>(a.j-a.i)-(b.j-b.i));
+  visiblePairs.forEach(pr=>{
+    const x1=centers[pr.i], x2=centers[pr.j];
+    const by=baseY - level*(fs*1.7+10);
+    P({t:'line',x1:x1,y1:by,x2:x2,y2:by,stroke:'#000',sw:lineW});
+    P({t:'line',x1:x1,y1:by,x2:x1,y2:by+6,stroke:'#000',sw:lineW});
+    P({t:'line',x1:x2,y1:by,x2:x2,y2:by+6,stroke:'#000',sw:lineW});
+    const lab = sigStyle==='pval'? fmtP(pr.padj) : stars(pr.padj);
+    P({t:'text',x:(x1+x2)/2,y:by-4,s:lab,size: sigStyle==='pval'?fs*0.8:fs*1.1,anchor:'middle',font:FONT,italic: sigStyle==='pval'});
+    level++;
+  });
+
+  // タイトル・軸ラベル
+  if(title) P({t:'text',x:W/2,y:padT-12,s:title,size:fs*1.15,anchor:'middle',font:FONT,bold:true});
+  if(xlab) P({t:'text',x:plotX+plotW/2,y:H-8,s:xlab,size:fs,anchor:'middle',font:FONT});
+  if(ylab) P({t:'text',x:16,y:plotY+plotH/2,s:ylab,size:fs,anchor:'middle',font:FONT,rot:-90});
+
+  return {W,H,prims,groups,sig,errKind,allN1,anyN1,logHidden};
+}
+function violinPts(grid,dens,cx,wScale,yToPx){
+  const pts=[]; grid.forEach((gv,m)=>pts.push([cx+dens[m]*wScale,yToPx(gv)]));
+  for(let m=grid.length-1;m>=0;m--) pts.push([cx-dens[m]*wScale,yToPx(grid[m])]);
+  return pts;
+}
+function fmtNum(v){ if(Math.abs(v)>=1000||(Math.abs(v)<0.01&&v!==0))return v.toExponential(1); return (Math.round(v*1000)/1000).toString(); }
+
+/* -------------------- 統計まとめ -------------------- */
+function computeStats(groups,test,posthoc,controlIdx){
+  const k=groups.length;
+  const out={pairs:[],omnibus:null,test:test,posthoc:null,statName:'t'};
+  if(test==='none'||k<2) return out;
+
+  if(k===2){ // 2群: t検定のみ
+    let useTest=test; if(test==='auto'||test==='anova')useTest='welch';
+    const r= useTest==='student'?student(groups[0].values,groups[1].values):welch(groups[0].values,groups[1].values);
+    out.pairs.push({i:0,j:1,stat:r.t,statName:'t',df:r.df,p:r.p,padj:r.p});
+    out.testKey=useTest;
+    return out;
+  }
+
+  // k>=3
+  const an=anova(groups.map(g=>g.values));
+  if(test==='auto'||test==='anova') out.omnibus=an;
+  const MSW=an.msw, dfw=an.dfw;
+  out.posthoc=posthoc;
+
+  if(posthoc==='tukey'){
+    out.statName='q';
+    for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){
+      const ni=groups[i].values.length, nj=groups[j].values.length;
+      const q=Math.abs(mean(groups[i].values)-mean(groups[j].values))/Math.sqrt(MSW/2*(1/ni+1/nj));
+      const padj=tukeyP(q,k,dfw);
+      out.pairs.push({i,j,stat:q,statName:'q',padj,p:padj});
+    }
+    out.posthocKey='tukey';
+  } else if(posthoc==='dunnett'){
+    out.statName='t';
+    const c=Math.min(Math.max(0,controlIdx|0),k-1);
+    const m=k-1;
+    const n0=groups[c].values.length, m0=mean(groups[c].values);
+    for(let j=0;j<k;j++){ if(j===c)continue;
+      const nj=groups[j].values.length;
+      const t=(mean(groups[j].values)-m0)/Math.sqrt(MSW*(1/nj+1/n0));
+      const padj=dunnettP(t,m,dfw);
+      out.pairs.push({i:c,j,stat:t,statName:'t',padj,p:padj});
+    }
+    out.posthocKey='dunnett'; out.controlName=groups[c].name;
+  } else { // pairwise t-test + correction
+    const method = (posthoc==='holm'||posthoc==='bonferroni')?posthoc:'none';
+    out.statName='t';
+    for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){
+      const r=welch(groups[i].values,groups[j].values);
+      out.pairs.push({i,j,stat:r.t,statName:'t',df:r.df,p:r.p});
+    }
+    adjustP(out.pairs,method);
+    out.posthocKey=method;
+  }
+  return out;
+}
+
+/* ============================================================
+   二元配置: 群化棒グラフの作図
+   ============================================================ */
+function buildPrimitivesTwoWay(grouped){
+  const {cells,Alevels,Blevels}=getCells();
+  if(cells.length===0||Alevels.length<1||Blevels.length<1) return null;
+  const allN1=cells.every(c=>c.values.length<2), anyN1=cells.some(c=>c.values.length<2);
+  const aov= (anyN1||grouped)? null : twoWayANOVA(cells,Alevels,Blevels);   // n=1 のセルがあれば統計処理しない
+  const gst= (grouped&&!anyN1)? groupedStats(cells,Alevels,Blevels) : null;
+  const errKind=document.querySelector('#errSeg .active').dataset.err;
+  const errBoth=document.getElementById('errBoth').checked;
+  const showPoints=document.getElementById('showPoints').checked && !allN1;
+  const fs=parseFloat(document.getElementById('fontSize').value)||16;
+  const W=parseFloat(document.getElementById('figW').value)||520;
+  let H=parseFloat(document.getElementById('figH').value)||420;
+  const barWFrac=parseFloat(document.getElementById('barW').value)||0.6;
+  const ptSize=parseFloat(document.getElementById('ptSize').value)||3.2;
+  const jitterFrac=parseFloat(document.getElementById('jitter').value)||0.18;
+  const lineW=parseFloat(document.getElementById('lineW').value)||1.5;
+  const capFrac=parseFloat(document.getElementById('capW').value)||0.18;
+  const ptOutline=document.getElementById('ptOutline').checked;
+  const topRight=document.getElementById('topRightSpines').checked;
+  const title=document.getElementById('title').value.trim();
+  const facA=document.getElementById('facAName').value.trim()||'Factor A';
+  const xlab=document.getElementById('xlab').value.trim()||(grouped?'':facA);
+  const ylab=document.getElementById('ylab').value.trim()||resolveData().dvName;
+  const twPlotSig=document.getElementById('twPlotSig').value;
+  const pal=document.getElementById('palette').value;
+
+  const a=Alevels.length, b=Blevels.length;
+  const cellOf=(ai,bj)=>cells.find(c=>c.a===Alevels[ai]&&c.b===Blevels[bj]);
+  // セル統計
+  cells.forEach(c=>{ c._mean=mean(c.values); c._noErr=c.values.length<2; c._err=c._noErr?0:errValue(c.values,errKind); });
+  let dataMin=0,dataMax=-Infinity;
+  cells.forEach(c=>{ dataMax=Math.max(dataMax,c._mean+c._err,Math.max(...c.values)); dataMin=Math.min(dataMin,errBoth?c._mean-c._err:0,Math.min(...c.values)); });
+
+  // 事後検定 → 図に出す比較
+  let plotPairs=[];
+  const ph = aov? twoWayPosthoc(cells,Alevels,Blevels,aov.error.ms,aov.error.df) : null;
+  const sigOnly=document.getElementById('sigOnly').checked, showNS=document.getElementById('showNS').checked;
+  if(ph){
+    if(twPlotSig==='tukey'){
+      plotPairs=ph.tukey.map(t=>({i:t.i,j:t.j,padj:t.padj}));
+    } else if(twPlotSig==='simple'){
+      plotPairs=ph.simple.map(s=>({ai1:Alevels.indexOf(s.a1),bj1:Blevels.indexOf(s.b1),ai2:Alevels.indexOf(s.a2),bj2:Blevels.indexOf(s.b2),padj:s.padj}));
+    }
+  }
+  if(gst) plotPairs=gst.comps.map(c=>({ai1:Alevels.indexOf(c.a1),bj1:Blevels.indexOf(c.b1),ai2:Alevels.indexOf(c.a2),bj2:Blevels.indexOf(c.b2),padj:c.padj}));
+  const visPairs=plotPairs.filter(p=>showNS||p.padj<0.05||!sigOnly);
+  const span=(dataMax-dataMin)||1;
+  let autoMax=dataMax+span*0.08;
+
+  let ymin=parseFloat(document.getElementById('ymin').value), ymax=parseFloat(document.getElementById('ymax').value);
+
+
+  const prims=[]; const P=o=>prims.push(o);
+  const facB= grouped? '' : (document.getElementById('facBName').value.trim()||'Factor B');
+  const legendPos=document.getElementById('legendPos').value;
+  const legendOn = b>1 && legendPos!=='none';
+  // 右凡例の幅を見積もり
+  let legendW=0;
+  if(legendOn && legendPos==='right'){
+    let maxLab=ctxTextW(facB,fs*0.85);
+    Blevels.forEach(lv=>{ maxLab=Math.max(maxLab, fs*0.85+5+ctxTextW(lv,fs*0.85)); });
+    legendW=maxLab+18;
+  }
+  const padL=58+(ylab?fs:0);
+  const padR=(topRight?14:18)+legendW;
+  const padT=14+(title?fs+8:0)+((legendOn&&legendPos==='top')?fs+12:0);
+  // A水準名が長くて重なる場合は縦書き
+  const maxLabW=Math.max(0,...Alevels.map(lv=>ctxTextW(lv,fs)));
+  const rotLab=maxLabW>((W-padL-padR)/a)*0.92;
+  const labH= rotLab? maxLabW+12 : fs+6;
+  const padB=(labH+2)+((legendOn&&legendPos==='bottom')?fs+10:0)+(xlab?fs+8:0)+12;
+  H+=labH-(fs+6);   // 縦書きで増えた分だけ図を高くする
+  // 有意差バーの段数が多い場合は図の高さを自動拡張（見切れ防止）
+  if(visPairs.length>0){
+    const barStackPx=14+visPairs.length*(fs*1.7+10)+fs*1.1+4;
+    const minPlotH=(barStackPx+10)/0.7, curPlotH=H-padT-padB;
+    if(curPlotH<minPlotH) H+=(minPlotH-curPlotH);
+  }
+  const plotX=padL, plotW=W-padL-padR, plotY=padT, plotH=H-padT-padB;
+  const YA=makeAxis({kind:document.getElementById('yScale').value,dataMin,dataMax,
+    posMin:posMinOf([].concat(...cells.map(c=>[...c.values,c._mean,c._mean-(errBoth?c._err:0)]))),
+    umin:ymin,umax:ymax,autoMin:Math.min(0,dataMin),autoMax,p0:plotY,len:plotH,nBars:visPairs.length,fs});
+  const yLo=YA.lo, yHi=YA.hi, yToPx=YA.toPx;
+  const logHidden= YA.log? cells.reduce((s,c)=>s+c.values.filter(v=>!(v>0)).length,0) : 0;
+  const groupW=plotW/a, inner=groupW*barWFrac, barW=inner/b;
+  const posMap={}; // posMap[ai][bj]=center x
+  for(let ai=0;ai<a;ai++){ posMap[ai]={}; const gL=plotX+groupW*ai+groupW/2-inner/2; for(let bj=0;bj<b;bj++) posMap[ai][bj]=gL+barW*(bj+0.5); }
+
+  P({t:'rect',x:0,y:0,w:W,h:H,fill:'#ffffff',stroke:'none',sw:0});
+  // y目盛
+  drawYTicks(P,YA,plotX,fs,lineW);
+  P({t:'line',x1:plotX,y1:plotY,x2:plotX,y2:plotY+plotH,stroke:'#000',sw:lineW});
+  P({t:'line',x1:plotX,y1:plotY+plotH,x2:plotX+plotW,y2:plotY+plotH,stroke:'#000',sw:lineW});
+  if(topRight){ P({t:'line',x1:plotX+plotW,y1:plotY,x2:plotX+plotW,y2:plotY+plotH,stroke:'#000',sw:lineW}); P({t:'line',x1:plotX,y1:plotY,x2:plotX+plotW,y2:plotY,stroke:'#000',sw:lineW}); }
+
+  const colB=bj=> pal==='mono' ? "#ffffff" : (pal==='custom' ? (customColors[Blevels[bj]]||PRISM[bj%PRISM.length]) : PRISM[bj%PRISM.length]);
+  const strkB=bj=> pal==='mono' ? "#000000" : shade(colB(bj),-25);
+  const y0=yToPx(Math.max(yLo,0));
+  for(let ai=0;ai<a;ai++){
+    for(let bj=0;bj<b;bj++){
+      const c=cellOf(ai,bj); if(!c)continue;
+      const cx=posMap[ai][bj], yM=yToPx(c._mean), cap=barW*0.32;
+      P({t:'rect',x:cx-barW*0.42,y:Math.min(y0,yM),w:barW*0.84,h:Math.abs(y0-yM),fill:colB(bj),stroke:strkB(bj),sw:lineW});
+      if(!c._noErr){
+      const top=yToPx(c._mean+c._err);
+      P({t:'line',x1:cx,y1:yM,x2:cx,y2:top,stroke:'#000',sw:lineW});
+      P({t:'line',x1:cx-cap,y1:top,x2:cx+cap,y2:top,stroke:'#000',sw:lineW});
+      if(errBoth){const bot=yToPx(c._mean-c._err);P({t:'line',x1:cx,y1:yM,x2:cx,y2:bot,stroke:'#000',sw:lineW});P({t:'line',x1:cx-cap,y1:bot,x2:cx+cap,y2:bot,stroke:'#000',sw:lineW});}
+      }
+      if(showPoints){ const jit=seededJitter(c.values.length,ai*7+bj+1); const fill=pal==='mono'?'#000':shade(colB(bj),-15); c.values.forEach((v,idx)=>{ if(YA.log&&!(v>0))return; P({t:'circ',cx:cx+jit[idx]*barW*jitterFrac*2,cy:yToPx(v),r:ptSize,fill:fill,stroke:ptOutline?'#000':'none',sw:ptOutline?lineW*0.6:0}); }); }
+    }
+    // A水準ラベル
+    if(rotLab) P({t:'text',x:plotX+groupW*ai+groupW/2+fs*0.35,y:plotY+plotH+8,s:Alevels[ai],size:fs,anchor:'end',font:FONT,rot:-90});
+    else P({t:'text',x:plotX+groupW*ai+groupW/2,y:plotY+plotH+fs+6,s:Alevels[ai],size:fs,anchor:'middle',font:FONT});
+  }
+  // 凡例（要因B）— 位置可変＋ドラッグ微調整
+  if(legendOn){
+    const lox=legendOffset.x, loy=legendOffset.y;
+    const PL=o=>{ ['x','x1','x2','cx'].forEach(k=>{if(o[k]!=null)o[k]+=lox;}); ['y','y1','y2','cy'].forEach(k=>{if(o[k]!=null)o[k]+=loy;}); o.grp='legend'; prims.push(o); };
+    const lfs=fs*0.85, sw=lfs, gap=5, itemGap=14;
+    if(legendPos==='top'||legendPos==='bottom'){
+      let totalW=facB? ctxTextW(facB+':',lfs)+8 : 0;
+      Blevels.forEach(lv=> totalW+=sw+gap+ctxTextW(lv,lfs)+itemGap);
+      const lx0=plotX+plotW/2-totalW/2;
+      let lx=lx0;
+      const ly = legendPos==='top' ? (title? fs+10+lfs : 6+lfs) : (plotY+plotH+labH + lfs+6);
+      PL({t:'rect',x:lx0-4,y:ly-lfs-2,w:totalW+8,h:lfs+10,fill:'#ffffff',stroke:'none',sw:0,hit:true}); // ドラッグ用ヒット領域
+      if(facB){ PL({t:'text',x:lx,y:ly,s:facB+':',size:lfs,anchor:'start',font:FONT,italic:true}); lx+=ctxTextW(facB+':',lfs)+8; }
+      for(let bj=0;bj<b;bj++){ PL({t:'rect',x:lx,y:ly-lfs*0.85,w:sw,h:sw,fill:colB(bj),stroke:strkB(bj),sw:lineW}); lx+=sw+gap; PL({t:'text',x:lx,y:ly,s:Blevels[bj],size:lfs,anchor:'start',font:FONT}); lx+=ctxTextW(Blevels[bj],lfs)+itemGap; }
+    } else { // right: 縦並び
+      const lx=plotX+plotW+14;
+      let ly=plotY+plotH/2-(b*(sw+6))/2;
+      let maxw=ctxTextW(facB,lfs); Blevels.forEach(lv=>maxw=Math.max(maxw,sw+gap+ctxTextW(lv,lfs)));
+      PL({t:'rect',x:lx-4,y:ly-lfs-2,w:maxw+8,h:(b+1)*(sw+6)+4,fill:'#ffffff',stroke:'none',sw:0,hit:true});
+      if(facB){ PL({t:'text',x:lx,y:ly,s:facB,size:lfs,anchor:'start',font:FONT,italic:true}); ly+=sw+8; }
+      for(let bj=0;bj<b;bj++){ PL({t:'rect',x:lx,y:ly-lfs*0.85,w:sw,h:sw,fill:colB(bj),stroke:strkB(bj),sw:lineW}); PL({t:'text',x:lx+sw+gap,y:ly,s:Blevels[bj],size:lfs,anchor:'start',font:FONT}); ly+=sw+6; }
+    }
+  }
+  // 有意差バー
+  const baseY=yToPx(dataMax)-14; let level=0;
+  const posOf=(ai,bj)=>posMap[ai][bj];
+  const sigStyle=document.getElementById('sigStyle').value;
+  const drawn=visPairs.map(p=>{
+    let x1,x2;
+    if(p.ai1!=null){ x1=posOf(p.ai1,p.bj1); x2=posOf(p.ai2,p.bj2); }
+    else { const ci=cells[p.i],cj=cells[p.j]; x1=posOf(Alevels.indexOf(ci.a),Blevels.indexOf(ci.b)); x2=posOf(Alevels.indexOf(cj.a),Blevels.indexOf(cj.b)); }
+    return {x1:Math.min(x1,x2),x2:Math.max(x1,x2),padj:p.padj};
+  }).sort((u,v)=>(u.x2-u.x1)-(v.x2-v.x1));
+  drawn.forEach(pr=>{
+    const by=baseY-level*(fs*1.7+10);
+    P({t:'line',x1:pr.x1,y1:by,x2:pr.x2,y2:by,stroke:'#000',sw:lineW});
+    P({t:'line',x1:pr.x1,y1:by,x2:pr.x1,y2:by+6,stroke:'#000',sw:lineW});
+    P({t:'line',x1:pr.x2,y1:by,x2:pr.x2,y2:by+6,stroke:'#000',sw:lineW});
+    const lab=sigStyle==='pval'?fmtP(pr.padj):stars(pr.padj);
+    P({t:'text',x:(pr.x1+pr.x2)/2,y:by-4,s:lab,size:sigStyle==='pval'?fs*0.8:fs*1.1,anchor:'middle',font:FONT,italic:sigStyle==='pval'});
+    level++;
+  });
+  if(title) P({t:'text',x:plotX+plotW/2,y:fs+4,s:title,size:fs*1.15,anchor:'middle',font:FONT,bold:true});
+  if(xlab) P({t:'text',x:plotX+plotW/2,y:H-8,s:xlab,size:fs,anchor:'middle',font:FONT});
+  if(ylab) P({t:'text',x:16,y:plotY+plotH/2,s:ylab,size:fs,anchor:'middle',font:FONT,rot:-90});
+
+  return {W,H,prims,twoway:true,grouped:!!grouped,gstats:gst,aov,posthoc:ph,cells,Alevels,Blevels,errKind,allN1,anyN1,logHidden};
+}
+// 文字幅の概算（凡例レイアウト用; Times ≒ 0.5em/字）
+function ctxTextW(s,size){ let w=0; for(const ch of String(s)) w+= (ch.charCodeAt(0)<128? (/[iIl1.,:; ]/.test(ch)?0.28:0.52) : 1.0)*size; return w; }
+
+/* ============================================================
+   XY散布図＋回帰直線（独立変数が数値のとき）
+   ============================================================ */
+function linreg(pts){
+  const n=pts.length; if(n<3)return null;
+  const mx=pts.reduce((s,p)=>s+p.x,0)/n, my=pts.reduce((s,p)=>s+p.y,0)/n;
+  let sxx=0,sxy=0,syy=0; pts.forEach(p=>{ sxx+=(p.x-mx)*(p.x-mx); sxy+=(p.x-mx)*(p.y-my); syy+=(p.y-my)*(p.y-my); });
+  if(sxx<=0)return null;
+  const b=sxy/sxx, a=my-b*mx, df=n-2;
+  const sse=Math.max(0,syy-b*sxy), s2=sse/df;
+  const se_b=Math.sqrt(s2/sxx), se_a=Math.sqrt(s2*(1/n+mx*mx/sxx));
+  const r=syy>0? sxy/Math.sqrt(sxx*syy) : NaN;
+  const t=se_b>0? b/se_b : (b===0?0:Infinity);
+  const p=isFinite(t)? tDistP(t,df) : 0;
+  return {n,a,b,se_a,se_b,r,r2:r*r,t,df,p,mx,my};
+}
+function fmtCoef(v){ const a=Math.abs(v); if(a!==0&&(a>=1e4||a<1e-3))return v.toExponential(2); return (+v.toPrecision(4)).toString(); }
+function buildPrimitivesXY(d){
+  const pts=d.points; if(!pts.length)return null;
+  const fs=parseFloat(document.getElementById('fontSize').value)||16;
+  const W=parseFloat(document.getElementById('figW').value)||520;
+  const H=parseFloat(document.getElementById('figH').value)||420;
+  const ptSize=parseFloat(document.getElementById('ptSize').value)||3.2;
+  const lineW=parseFloat(document.getElementById('lineW').value)||1.5;
+  const ptOutline=document.getElementById('ptOutline').checked;
+  const topRight=document.getElementById('topRightSpines').checked;
+  const showReg=document.getElementById('showReg').checked, showEq=document.getElementById('showEq').checked;
+  const title=document.getElementById('title').value.trim();
+  const xlab=document.getElementById('xlab').value.trim()||d.ivName||'';
+  const ylab=document.getElementById('ylab').value.trim()||d.dvName;
+  const pal=document.getElementById('palette').value;
+  const col= pal==='mono'? '#000000' : (pal==='custom'? (customColors[d.dvName||'Y']||PRISM[0]) : PRISM[0]);
+  const reg=linreg(pts);
+
+  const padL=58+(ylab?fs:0), padR=topRight?14:18, padT=22+(title?fs+8:0), padB=46+(xlab?fs+4:0);
+  const plotX=padL, plotW=W-padL-padR, plotY=padT, plotH=H-padT-padB;
+  const xs=pts.map(p=>p.x), ys=pts.map(p=>p.y);
+  let xMin=Math.min(...xs), xMax=Math.max(...xs), yMin=Math.min(...ys), yMax=Math.max(...ys);
+  const xs_=(xMax-xMin)||1, ys_=(yMax-yMin)||1;
+  const uxmin=parseFloat(document.getElementById('xmin').value), uxmax=parseFloat(document.getElementById('xmax').value);
+  const uymin=parseFloat(document.getElementById('ymin').value), uymax=parseFloat(document.getElementById('ymax').value);
+  const XA=makeAxis({kind:document.getElementById('xScale').value,dataMin:xMin,dataMax:xMax,posMin:posMinOf(xs),umin:uxmin,umax:uxmax,
+    autoMin:xMin-xs_*0.05,autoMax:xMax+xs_*0.05,p0:plotX,len:plotW,horiz:true,nBars:0,fs});
+  const YA=makeAxis({kind:document.getElementById('yScale').value,dataMin:yMin,dataMax:yMax,posMin:posMinOf(ys),umin:uymin,umax:uymax,
+    autoMin:yMin-ys_*0.05,autoMax:yMax+ys_*(showEq&&reg?0.25:0.08),p0:plotY,len:plotH,nBars:0,fs,headFrac:(showEq&&reg)?0.3:0});
+  const xLo=XA.lo, xHi=XA.hi, yLo=YA.lo, yHi=YA.hi, xToPx=XA.toPx, yToPx=YA.toPx;
+  const logHidden=pts.filter(p=>(XA.log&&!(p.x>0))||(YA.log&&!(p.y>0))).length;
+
+  const prims=[]; const P=o=>prims.push(o);
+  P({t:'rect',x:0,y:0,w:W,h:H,fill:'#ffffff',stroke:'none',sw:0});
+  drawYTicks(P,YA,plotX,fs,lineW);
+  drawXTicks(P,XA,plotY+plotH,fs,lineW);
+  P({t:'line',x1:plotX,y1:plotY,x2:plotX,y2:plotY+plotH,stroke:'#000',sw:lineW});
+  P({t:'line',x1:plotX,y1:plotY+plotH,x2:plotX+plotW,y2:plotY+plotH,stroke:'#000',sw:lineW});
+  if(topRight){ P({t:'line',x1:plotX+plotW,y1:plotY,x2:plotX+plotW,y2:plotY+plotH,stroke:'#000',sw:lineW}); P({t:'line',x1:plotX,y1:plotY,x2:plotX+plotW,y2:plotY,stroke:'#000',sw:lineW}); }
+  // 回帰直線（データのx範囲・描画範囲内にクリップ）
+  if(reg&&showReg&&(XA.log||YA.log)){
+    // 対数軸では直線が曲線になるので、細かく区切った折れ線で描く（描画範囲外は切る）
+    const x1=Math.max(xLo,xMin), x2=Math.min(xHi,xMax), N=160; let seg=[];
+    const flush=()=>{ if(seg.length>1)P({t:'path',d:'M'+seg.map(q=>q[0].toFixed(2)+','+q[1].toFixed(2)).join(' L'),pts:seg,open:true,fill:'none',stroke:'#000',sw:lineW*1.2}); seg=[]; };
+    for(let i=0;i<=N;i++){
+      const x= XA.log? Math.exp(Math.log(x1)+(Math.log(x2)-Math.log(x1))*i/N) : x1+(x2-x1)*i/N;
+      const y=reg.a+reg.b*x;
+      if(!(x>0&&XA.log||!XA.log)||(YA.log&&!(y>0))||y<yLo||y>yHi){ flush(); continue; }
+      seg.push([xToPx(x),yToPx(y)]);
+    }
+    flush();
+  } else if(reg&&showReg){
+    let x1=Math.max(xLo,xMin), x2=Math.min(xHi,xMax);
+    if(reg.b!==0){ const xa=(yLo-reg.a)/reg.b, xb=(yHi-reg.a)/reg.b; x1=Math.max(x1,Math.min(xa,xb)); x2=Math.min(x2,Math.max(xa,xb)); }
+    if(x2>x1) P({t:'line',x1:xToPx(x1),y1:yToPx(reg.a+reg.b*x1),x2:xToPx(x2),y2:yToPx(reg.a+reg.b*x2),stroke:'#000',sw:lineW*1.2});
+  }
+  // 点（描画範囲外は省略）
+  pts.forEach(p=>{ if(p.x<xLo||p.x>xHi||p.y<yLo||p.y>yHi||(XA.log&&!(p.x>0))||(YA.log&&!(p.y>0)))return; P({t:'circ',cx:xToPx(p.x),cy:yToPx(p.y),r:ptSize*1.15,fill:col,stroke:ptOutline?'#000':'none',sw:ptOutline?lineW*0.6:0}); });
+  // 回帰式（傾きが正なら左上、負なら右上）
+  if(reg&&showEq){
+    const left=reg.b>=0, tx=left?plotX+10:plotX+plotW-10, an=left?'start':'end', es=fs*0.8;
+    const eq=`y = ${fmtCoef(reg.b)}x ${reg.a<0?'−':'+'} ${fmtCoef(Math.abs(reg.a))}`;
+    P({t:'text',x:tx,y:plotY+es+2,s:eq,size:es,anchor:an,font:FONT,italic:true});
+    P({t:'text',x:tx,y:plotY+es*2.3+2,s:`R² = ${reg.r2.toFixed(3)}, ${fmtP(reg.p)}`,size:es,anchor:an,font:FONT,italic:true});
+  }
+  if(title) P({t:'text',x:W/2,y:padT-12,s:title,size:fs*1.15,anchor:'middle',font:FONT,bold:true});
+  if(xlab) P({t:'text',x:plotX+plotW/2,y:H-8,s:xlab,size:fs,anchor:'middle',font:FONT});
+  if(ylab) P({t:'text',x:16,y:plotY+plotH/2,s:ylab,size:fs,anchor:'middle',font:FONT,rot:-90});
+  return {W,H,prims,xy:true,points:pts,reg,errKind:'sem',xName:xlab||'X',yName:ylab||'Y',logHidden};
+}
+function renderStatResultXY(model,host){
+  const r=model.reg; const f=v=>isFinite(v)?(+v.toPrecision(4)).toString():'—';
+  let h=`<div style="font-weight:600">${T('xy_title')}</div>`;
+  if(!r){ h+=`<div class="err">${T('xy_insuff')}</div>`; host.innerHTML=h; return; }
+  h+=`<table style="margin-top:4px"><thead><tr><th></th><th>${T('xy_est')}</th><th>SE</th></tr></thead><tbody>
+    <tr><td style="text-align:left">${T('xy_slope')}</td><td>${f(r.b)}</td><td>${f(r.se_b)}</td></tr>
+    <tr><td style="text-align:left">${T('xy_int')}</td><td>${f(r.a)}</td><td>${f(r.se_a)}</td></tr></tbody></table>`;
+  h+=`<table style="margin-top:8px"><thead><tr><th>n</th><th>r</th><th>R²</th><th>t</th><th>df</th><th>p</th><th></th></tr></thead><tbody>
+    <tr><td>${r.n}</td><td>${r.r.toFixed(3)}</td><td>${r.r2.toFixed(3)}</td><td>${r.t.toFixed(3)}</td><td>${r.df}</td><td>${r.p<0.0001?'<0.0001':r.p.toPrecision(3)}</td><td>${stars(r.p)}</td></tr></tbody></table>`;
+  h+=`<div class="small-muted">${T('xy_note')}</div>`;
+  host.innerHTML=h;
+}
+
+// モデル生成のディスパッチ
+function buildModel(){
+  const d=resolveData();
+  if(d.mode==='xy') return buildPrimitivesXY(d);
+  if(d.mode==='none') return null;
+  if(d.mode==='grouped') return buildPrimitivesTwoWay(true);
+  return designMode()==='twoway'? buildPrimitivesTwoWay() : buildPrimitives();
+}
+
+/* -------------------- レンダリング: SVG -------------------- */
+function primsToSVG(model){
+  const {W,H,prims}=model;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  s+=`<rect width="${W}" height="${H}" fill="#ffffff"/>`;
+  let curGrp=null;
+  prims.forEach(p=>{
+    if(p.grp!==curGrp){ if(curGrp)s+='</g>'; curGrp=p.grp; if(curGrp)s+=`<g data-grp="${curGrp}" style="cursor:move">`; }
+    if(p.t==='rect'){
+      if(p.hit){ s+=`<rect x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" width="${p.w.toFixed(2)}" height="${p.h.toFixed(2)}" fill="transparent" pointer-events="all"/>`; }
+      else s+=`<rect x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" width="${p.w.toFixed(2)}" height="${p.h.toFixed(2)}" fill="${p.fill}" stroke="${p.stroke}" stroke-width="${p.sw}"/>`; }
+    else if(p.t==='line'){ s+=`<line x1="${p.x1.toFixed(2)}" y1="${p.y1.toFixed(2)}" x2="${p.x2.toFixed(2)}" y2="${p.y2.toFixed(2)}" stroke="${p.stroke}" stroke-width="${p.sw}" stroke-linecap="round"/>`; }
+    else if(p.t==='circ'){ s+=`<circle cx="${p.cx.toFixed(2)}" cy="${p.cy.toFixed(2)}" r="${p.r}" fill="${p.fill}" stroke="${p.stroke}" stroke-width="${p.sw}"/>`; }
+    else if(p.t==='path'){ s+=`<path d="${p.d}" fill="${p.fill}" stroke="${p.stroke}" stroke-width="${p.sw}" stroke-linejoin="round"/>`; }
+    else if(p.t==='text'){
+      const anchor=p.anchor||'start';
+      const style=`font-family:'${p.font}',serif;font-size:${p.size.toFixed(1)}px;${p.bold?'font-weight:700;':''}${p.italic?'font-style:italic;':''}`;
+      const tr=p.rot?` transform="rotate(${p.rot} ${p.x.toFixed(2)} ${p.y.toFixed(2)})"`:'';
+      const sup=p.sup!=null?`<tspan dy="-0.45em" font-size="70%">${escapeHtml(p.sup)}</tspan>`:'';
+      s+=`<text x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" text-anchor="${anchor}" style="${style}" fill="#000"${tr}>${escapeHtml(p.s)}${sup}</text>`;
+    }
+  });
+  if(curGrp)s+='</g>';
+  s+='</svg>';
+  return s;
+}
+
+/* -------------------- レンダリング: EPS（真のベクター） -------------------- */
+function primsToEPS(model){
+  const {W,H,prims}=model;
+  // EPS は左下原点・y上向き。 yEps = H - ySvg
+  const yE=y=>(H-y);
+  let L=[];
+  L.push("%!PS-Adobe-3.0 EPSF-3.0");
+  L.push(`%%BoundingBox: 0 0 ${Math.ceil(W)} ${Math.ceil(H)}`);
+  L.push("%%Creator: FigureMaker");
+  L.push("%%EndComments");
+  L.push("1 setlinejoin 1 setlinecap");
+  // helper to set rgb
+  const rgb=hex=>{ if(hex==='none')return null; let c=hex.replace('#','');
+    if(c.length===3)c=c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+    return [parseInt(c.substr(0,2),16)/255,parseInt(c.substr(2,2),16)/255,parseInt(c.substr(4,2),16)/255]; };
+  const setc=hex=>{const v=rgb(hex);return `${v[0].toFixed(3)} ${v[1].toFixed(3)} ${v[2].toFixed(3)} setrgbcolor`;};
+  function psStr(s){ s=String(s).replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'^'+[...m].map(ch=>'-0123456789'['⁻⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(ch)]).join('')).replace(/[−–]/g,'-').replace(/×/g,'x').replace(/±/g,'+/-'); return s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)'); }
+
+  prims.forEach(p=>{
+    if(p.hit)return; // ドラッグ用透明ヒット領域は出力しない
+    if(p.t==='rect'){
+      L.push(`newpath ${p.x.toFixed(2)} ${yE(p.y).toFixed(2)} moveto ${p.w.toFixed(2)} 0 rlineto 0 ${(-p.h).toFixed(2)} rlineto ${(-p.w).toFixed(2)} 0 rlineto closepath`);
+      if(p.fill!=='none'){ L.push(`gsave ${setc(p.fill)} fill grestore`); }
+      if(p.stroke!=='none'&&p.sw>0){ L.push(`${setc(p.stroke)} ${p.sw} setlinewidth stroke`);} else { L.push("newpath"); }
+    }
+    else if(p.t==='line'){
+      L.push(`newpath ${p.x1.toFixed(2)} ${yE(p.y1).toFixed(2)} moveto ${p.x2.toFixed(2)} ${yE(p.y2).toFixed(2)} lineto ${setc(p.stroke)} ${p.sw} setlinewidth stroke`);
+    }
+    else if(p.t==='circ'){
+      L.push(`newpath ${p.cx.toFixed(2)} ${yE(p.cy).toFixed(2)} ${p.r} 0 360 arc`);
+      if(p.fill!=='none'){ L.push(`gsave ${setc(p.fill)} fill grestore`);}
+      if(p.stroke!=='none'&&p.sw>0){ L.push(`${setc(p.stroke)} ${p.sw} setlinewidth stroke`);} else {L.push("newpath");}
+    }
+    else if(p.t==='path'){
+      const pts=p.pts;
+      let cmd="newpath ";
+      pts.forEach((pt,idx)=>{ cmd+=`${pt[0].toFixed(2)} ${yE(pt[1]).toFixed(2)} ${idx===0?'moveto':'lineto'} `; });
+      if(!p.open) cmd+="closepath";
+      L.push(cmd);
+      if(p.fill!=='none'){L.push(`gsave ${setc(p.fill)} fill grestore`);}
+      if(p.stroke!=='none'&&p.sw>0){L.push(`${setc(p.stroke)} ${p.sw} setlinewidth stroke`);} else {L.push("newpath");}
+    }
+    else if(p.t==='text'){
+      const font = p.italic?'Times-Italic':(p.bold?'Times-Bold':'Times-Roman');
+      L.push(`/${font} findfont ${p.size.toFixed(1)} scalefont setfont`);
+      L.push("0 0 0 setrgbcolor");
+      const x=p.x.toFixed(2), y=yE(p.y).toFixed(2);
+      const str=`(${psStr(p.s)})`;
+      if(p.sup!=null&&!p.rot){   // べき乗表記（10³）: 指数を小さく上付きで
+        const sz=p.size, ssz=sz*0.7, sstr=`(${psStr(p.sup)})`;
+        L.push(`/${font} findfont ${sz.toFixed(1)} scalefont setfont ${str} stringwidth pop /${font} findfont ${ssz.toFixed(1)} scalefont setfont ${sstr} stringwidth pop add`);
+        const sh= p.anchor==='end'? 'neg' : (p.anchor==='middle'? '2 div neg' : 'pop 0');
+        L.push(`${x} ${y} moveto ${sh} 0 rmoveto /${font} findfont ${sz.toFixed(1)} scalefont setfont ${str} show 0 ${(sz*0.42).toFixed(2)} rmoveto /${font} findfont ${ssz.toFixed(1)} scalefont setfont ${sstr} show`);
+      } else if(p.rot){
+        L.push(`gsave ${x} ${y} translate ${p.rot} rotate`);
+        if(p.anchor==='end') L.push(`${str} dup stringwidth pop neg 0 moveto show grestore`);
+        else if(p.anchor==='start') L.push(`0 0 moveto ${str} show grestore`);
+        else L.push(`${str} dup stringwidth pop 2 div neg 0 moveto show grestore`);
+      } else {
+        let pre="0";
+        if(p.anchor==='middle')  L.push(`${x} ${y} moveto ${str} dup stringwidth pop 2 div neg 0 rmoveto show`);
+        else if(p.anchor==='end')L.push(`${x} ${y} moveto ${str} dup stringwidth pop neg 0 rmoveto show`);
+        else L.push(`${x} ${y} moveto ${str} show`);
+      }
+    }
+  });
+  L.push("showpage");
+  L.push("%%EOF");
+  return L.join("\n");
+}
+
+/* -------------------- ラスター: canvas → PNG / TIFF -------------------- */
+function svgToImage(svgStr){
+  return new Promise((res,rej)=>{
+    const blob=new Blob([svgStr],{type:'image/svg+xml;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url);res(img);};
+    img.onerror=e=>{URL.revokeObjectURL(url);rej(e);};
+    img.src=url;
+  });
+}
+async function renderRaster(model,scale){
+  const img=await svgToImage(primsToSVG(model));
+  const cv=document.createElement('canvas');
+  cv.width=Math.round(model.W*scale); cv.height=Math.round(model.H*scale);
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.drawImage(img,0,0,cv.width,cv.height);
+  return cv;
+}
+function canvasToTIFF(cv){
+  const ctx=cv.getContext('2d');
+  const {width:w,height:h}=cv;
+  const data=ctx.getImageData(0,0,w,h).data;
+  // RGB, baseline, uncompressed
+  const nPix=w*h, imgBytes=nPix*3;
+  const numEntries=12;
+  const ifdSize=2+numEntries*12+4;
+  const headerSize=8;
+  // layout: header, image data, then IFD (offsets reference these)
+  const imgOffset=headerSize;
+  const ifdOffset=headerSize+imgBytes;
+  // BitsPerSample needs 3 shorts (6 bytes) stored externally
+  const extraOffset=ifdOffset+ifdSize;
+  const total=extraOffset+6;
+  const buf=new ArrayBuffer(total);
+  const dv=new DataView(buf);
+  const LE=true;
+  // header (little-endian)
+  dv.setUint16(0,0x4949,LE); // II
+  dv.setUint16(2,42,LE);
+  dv.setUint32(4,ifdOffset,LE);
+  // image bytes RGB
+  let o=imgOffset;
+  for(let i=0;i<nPix;i++){ dv.setUint8(o++,data[i*4]); dv.setUint8(o++,data[i*4+1]); dv.setUint8(o++,data[i*4+2]); }
+  // IFD
+  let p=ifdOffset;
+  dv.setUint16(p,numEntries,LE); p+=2;
+  function entry(tag,type,count,value){ dv.setUint16(p,tag,LE);dv.setUint16(p+2,type,LE);dv.setUint32(p+4,count,LE);dv.setUint32(p+8,value,LE);p+=12; }
+  // types: 3=short,4=long
+  entry(256,4,1,w);            // ImageWidth
+  entry(257,4,1,h);            // ImageLength
+  entry(258,3,3,extraOffset);  // BitsPerSample -> external 8,8,8
+  entry(259,3,1,1);            // Compression none
+  entry(262,3,1,2);            // Photometric RGB
+  entry(273,4,1,imgOffset);    // StripOffsets
+  entry(277,3,1,3);            // SamplesPerPixel
+  entry(278,4,1,h);            // RowsPerStrip
+  entry(279,4,1,imgBytes);     // StripByteCounts
+  entry(282,5,1,0);            // XResolution (rational ptr 0 -> ignore)
+  entry(283,5,1,0);            // YResolution
+  entry(284,3,1,1);            // PlanarConfig
+  dv.setUint32(p,0,LE);        // next IFD = 0
+  // BitsPerSample external 8,8,8
+  dv.setUint16(extraOffset,8,LE); dv.setUint16(extraOffset+2,8,LE); dv.setUint16(extraOffset+4,8,LE);
+  return new Blob([buf],{type:'image/tiff'});
+}
+
+/* -------------------- 出力ボタン -------------------- */
+function triggerDownload(blob,filename){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},100);
+}
+// 出力ファイル名のベース（不正文字を除去）。空なら既定値
+function getBaseName(fallback){
+  let v=(document.getElementById('fname').value||'').trim().replace(/[\\/:*?"<>|]+/g,'_');
+  v=v.replace(/\.(svg|png|tiff?|eps|csv|xlsx)$/i,'').replace(/\.+$/,''); // 付けられた拡張子は除去
+  return v||fallback;
+}
+async function downloadFig(fmt){
+  const model=buildModel();
+  if(!model){ showErr(T('err_nodata')); return; }
+  const base=getBaseName('figure');
+  if(fmt==='svg'){ triggerDownload(new Blob([primsToSVG(model)],{type:'image/svg+xml'}),base+".svg"); }
+  else if(fmt==='eps'){ triggerDownload(new Blob([primsToEPS(model)],{type:'application/postscript'}),base+".eps"); }
+  else if(fmt==='png'||fmt==='tiff'){
+    const dpi=parseFloat(document.getElementById('dpi').value)||600;
+    const scale=dpi/96;
+    const cv=await renderRaster(model,scale);
+    if(fmt==='png'){ cv.toBlob(b=>triggerDownload(b,base+".png"),'image/png'); }
+    else { triggerDownload(canvasToTIFF(cv),base+".tiff"); }
+  }
+}
+
+/* -------------------- 統計結果 → 行データ（コピー/CSV用） -------------------- */
+function pnum(v,d=4){ if(v==null||!isFinite(v))return''; return (+v).toPrecision(d).replace(/\.?0+$/,'').replace(/(\.\d*?)0+$/,'$1'); }
+function ppval(p){ if(p==null||!isFinite(p))return''; return p<0.0001?'<0.0001':(+p).toPrecision(3); }
+function statResultToRows(model){
+  const rows=[]; const R=(...c)=>rows.push(c);
+  if(!model)return rows;
+  const errKind=model.errKind; const eLabel={sem:'SEM',sd:'SD',ci:'95%CI'}[errKind];
+  if(model.grouped){ groupedStatRows(model,R); return rows; }
+  if(model.xy){
+    const r=model.reg; R('Linear regression (least squares)'); R('X',model.xName,'Y',model.yName);
+    if(!r){ R('Insufficient data (need >=3 points with varying X)'); return rows; }
+    R('','Estimate','SE'); R('Slope',pnum(r.b),pnum(r.se_b)); R('Intercept',pnum(r.a),pnum(r.se_a));
+    R(''); R('n','r','R2','t','df','p','sig'); R(r.n,pnum(r.r),pnum(r.r2),pnum(r.t),r.df,ppval(r.p),stars(r.p));
+    return rows;
+  }
+  if(model.twoway){
+    const {aov,posthoc,cells,Alevels,Blevels}=model;
+    const facA=document.getElementById('facAName').value.trim()||'A';
+    const facB=document.getElementById('facBName').value.trim()||'B';
+    R('Descriptive statistics');
+    R(facA,facB,'n','Mean','SD',eLabel);
+    cells.forEach(c=>{ const n1=c.values.length<2; R(c.a,c.b,c.values.length,pnum(mean(c.values)),n1?'':pnum(sd(c.values)),n1?'':pnum(errValue(c.values,errKind))); });
+    if(model.anyN1){ R(''); R(model.allN1?'n=1: plain bar chart, no statistical test':'Some cells have n=1: statistical tests skipped'); }
+    if(aov){
+      R('');
+      R('Two-way ANOVA (Type III SS)');
+      R('Source','SS','df','F','p','sig');
+      R(facA,pnum(aov.A.ss),aov.A.df,pnum(aov.A.F),ppval(aov.A.p),stars(aov.A.p));
+      R(facB,pnum(aov.B.ss),aov.B.df,pnum(aov.B.F),ppval(aov.B.p),stars(aov.B.p));
+      R(facA+' x '+facB,pnum(aov.AB.ss),aov.AB.df,pnum(aov.AB.F),ppval(aov.AB.p),stars(aov.AB.p));
+      R('Residual',pnum(aov.error.ss),aov.error.df,'','','');
+      if(posthoc){
+        R('');
+        R('Post-hoc: Tukey HSD (all cells)'); R('Comparison','q','p_adj','sig');
+        posthoc.tukey.forEach(t=>R(t.iName+' vs '+t.jName,pnum(t.q),ppval(t.padj),stars(t.padj)));
+        R('');
+        R('Post-hoc: Simple main effects (pooled-error t, Holm)'); R('Comparison','t','p_adj','sig');
+        posthoc.simple.forEach(s=>R(s.label,pnum(s.t),ppval(s.padj),stars(s.padj)));
+        R('');
+        R('Post-hoc: Marginal main effects (Holm)'); R('Comparison','t','p_adj','sig');
+        posthoc.marg.forEach(s=>R(s.label,pnum(s.t),ppval(s.padj),stars(s.padj)));
+      }
+    }
+  } else {
+    const {groups,sig}=model;
+    R('Descriptive statistics');
+    R('Group','n','Mean','SD',eLabel);
+    groups.forEach(g=>R(g.name,g.values.length,pnum(g._mean),g.values.length<2?'':pnum(g._sd),g.values.length<2?'':pnum(errValue(g.values,errKind))));
+    if(model.anyN1){ R(''); R(model.allN1?'n=1: plain bar chart, no statistical test':'Some groups have n=1: statistical tests skipped'); }
+    if(sig && sig.omnibus){ R(''); R('One-way ANOVA',`F(${sig.omnibus.dfb},${sig.omnibus.dfw})`,pnum(sig.omnibus.F),'p',ppval(sig.omnibus.p)); }
+    if(sig && sig.pairs && sig.pairs.length){
+      R('');
+      R(statTestLabel(sig,'en')||'Comparisons');
+      const sName=sig.statName||'t';
+      const hasRaw=sig.pairs.some(p=>p.p!=null&&p.padj!=null&&Math.abs(p.p-p.padj)>1e-12);
+      R('Comparison',sName, ...(hasRaw?['p_raw']:[]),'p_adj','sig');
+      sig.pairs.forEach(pr=>R(groups[pr.i].name+' vs '+groups[pr.j].name, pnum(pr.stat), ...(hasRaw?[ppval(pr.p)]:[]), ppval(pr.padj), stars(pr.padj)));
+    }
+  }
+  return rows;
+}
+// 入力した生データを表形式に（XLSX出力用）
+function rawDataRows(model){
+  const rows=[]; const R=(...c)=>rows.push(c);
+  R('Raw data');
+  if(model.xy){ R(model.xName,model.yName); model.points.forEach(p=>R(p.x,p.y)); return rows; }
+  if(model.twoway){
+    const facA=document.getElementById('facAName').value.trim()||'Factor A';
+    const facB=document.getElementById('facBName').value.trim()||'Factor B';
+    const cells=model.cells;
+    R(facA, ...cells.map(c=>c.a));
+    R(facB, ...cells.map(c=>c.b));
+    const maxN=Math.max(...cells.map(c=>c.values.length));
+    for(let i=0;i<maxN;i++) R('', ...cells.map(c=> c.values[i]!=null? c.values[i] : ''));
+  } else {
+    const groups=model.groups;
+    R(...groups.map(g=>g.name));
+    const maxN=Math.max(...groups.map(g=>g.values.length));
+    for(let i=0;i<maxN;i++) R(...groups.map(g=> g.values[i]!=null? g.values[i] : ''));
+  }
+  return rows;
+}
+function rowsToTSV(rows){ return rows.map(r=>r.map(c=>c==null?'':String(c)).join('\t')).join('\n'); }
+function rowsToCSV(rows){
+  const esc=c=>{ c=c==null?'':String(c); return /[",\n]/.test(c)? '"'+c.replace(/"/g,'""')+'"' : c; };
+  return rows.map(r=>r.map(esc).join(',')).join('\r\n');
+}
+function copyStats(btn){
+  const model=CURRENT_PRIMS; if(!model){ showErr(T('err_nodata')); return; }
+  const tsv=rowsToTSV(statResultToRows(model));
+  const done=()=>{ if(btn){ const o=btn.textContent; btn.textContent=(LANG==='en'?'✓ Copied':'✓ コピー済'); setTimeout(()=>btn.textContent=o,1500); } };
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(tsv).then(done,()=>fallbackCopy(tsv,done)); }
+  else fallbackCopy(tsv,done);
+}
+function fallbackCopy(text,cb){ const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); cb&&cb(); }
+function downloadStatsCSV(){
+  const model=CURRENT_PRIMS; if(!model){ showErr(T('err_nodata')); return; }
+  const csv='﻿'+rowsToCSV(statResultToRows(model)); // UTF-8 BOM（Excel日本語対応）
+  triggerDownload(new Blob([csv],{type:'text/csv;charset=utf-8'}),getBaseName('statistics')+'.csv');
+}
+
+/* -------------------- XLSX（統計表＋図を埋め込み）: 自前ZIP/OOXML -------------------- */
+function crc32(bytes){
+  let t=crc32._t; if(!t){ t=crc32._t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } }
+  let crc=0xFFFFFFFF; for(let i=0;i<bytes.length;i++) crc=(crc>>>8)^t[(crc^bytes[i])&0xFF];
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  const u16=v=>new Uint8Array([v&255,(v>>8)&255]);
+  const u32=v=>new Uint8Array([v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255]);
+  const enc=new TextEncoder();
+  const parts=[]; const central=[]; let offset=0;
+  files.forEach(f=>{
+    const name=enc.encode(f.name), data=f.bytes, crc=crc32(data);
+    [u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),name,data].forEach(b=>parts.push(b));
+    central.push({name,crc,size:data.length,offset});
+    offset+=30+name.length+data.length;
+  });
+  const cdStart=offset; const cd=[];
+  central.forEach(c=>{ [u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(c.crc),u32(c.size),u32(c.size),u16(c.name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(c.offset),c.name].forEach(b=>cd.push(b)); });
+  const cdLen=cd.reduce((s,b)=>s+b.length,0);
+  const eocd=[u32(0x06054b50),u16(0),u16(0),u16(central.length),u16(central.length),u32(cdLen),u32(cdStart),u16(0)];
+  const all=parts.concat(cd).concat(eocd);
+  const total=all.reduce((s,b)=>s+b.length,0); const out=new Uint8Array(total); let p=0; all.forEach(b=>{out.set(b,p);p+=b.length;});
+  return out;
+}
+function xmlEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+function colLetter(n){ let s=''; n++; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
+function buildXlsxBlob(rows,png,wpx,hpx){
+  const enc=new TextEncoder();
+  const maxCols=rows.reduce((m,r)=>Math.max(m,r.length),1);
+  const imgCol=maxCols+1, imgRow=0;
+  const cx=Math.round(wpx*9525), cy=Math.round(hpx*9525);
+  const cell=(ref,v)=>{ if(v==null||v==='')return `<c r="${ref}"/>`;
+    const isNum=(typeof v==='number')||/^-?\d+(\.\d+)?$/.test(String(v));
+    return isNum?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`; };
+  let sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><cols><col min="1" max="6" width="22" customWidth="1"/></cols><sheetData>';
+  rows.forEach((row,ri)=>{ sheet+=`<row r="${ri+1}">`; row.forEach((v,ci)=>{ sheet+=cell(colLetter(ci)+(ri+1),v); }); sheet+='</row>'; });
+  sheet+='</sheetData><drawing r:id="rId1"/></worksheet>';
+  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="FigureMaker" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  const wbRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+  const shRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>';
+  const drawing='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:oneCellAnchor><xdr:from><xdr:col>'+imgCol+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+imgRow+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="'+cx+'" cy="'+cy+'"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Figure"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>';
+  const drRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/></Relationships>';
+  const files=[
+    {name:'[Content_Types].xml',bytes:enc.encode(ct)},
+    {name:'_rels/.rels',bytes:enc.encode(rels)},
+    {name:'xl/workbook.xml',bytes:enc.encode(wb)},
+    {name:'xl/_rels/workbook.xml.rels',bytes:enc.encode(wbRels)},
+    {name:'xl/worksheets/sheet1.xml',bytes:enc.encode(sheet)},
+    {name:'xl/worksheets/_rels/sheet1.xml.rels',bytes:enc.encode(shRels)},
+    {name:'xl/drawings/drawing1.xml',bytes:enc.encode(drawing)},
+    {name:'xl/drawings/_rels/drawing1.xml.rels',bytes:enc.encode(drRels)},
+    {name:'xl/media/image1.png',bytes:png},
+  ];
+  return new Blob([zipStore(files)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+async function exportXlsx(){
+  const model=CURRENT_PRIMS||buildModel(); if(!model){ showErr(T('err_nodata')); return; }
+  const rows=rawDataRows(model).concat([['']]).concat(statResultToRows(model));
+  const cv=await renderRaster(model,2); // 2倍解像度で図を生成
+  const b64=cv.toDataURL('image/png').split(',')[1];
+  const bin=atob(b64); const png=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)png[i]=bin.charCodeAt(i);
+  triggerDownload(buildXlsxBlob(rows,png,model.W,model.H),getBaseName('FigureMaker')+'.xlsx');
+}
+
+/* -------------------- 統計結果テーブル -------------------- */
+function renderStatResult(model){
+  const host=document.getElementById('statResult');
+  if(!model){host.textContent=T('stat_placeholder');return;}
+  if(model.xy){ return renderStatResultXY(model,host); }
+  if(model.grouped){ return renderStatResultGrouped(model,host); }
+  if(model.twoway){ return renderStatResultTwoWay(model,host); }
+  const {groups,sig,errKind}=model;
+  const eLabel={sem:'SEM',sd:'SD',ci:'95%CI'}[errKind];
+  let h='<table><thead><tr><th>'+T('sp_group')+'</th><th>'+T('sp_n')+'</th><th>'+T('sp_mean')+'</th><th>SD</th><th>'+eLabel+'</th></tr></thead><tbody>';
+  const f3=v=>isFinite(v)?v.toFixed(3):'—';
+  if(model.allN1){
+    h='<table><thead><tr><th>'+T('sp_group')+'</th><th>'+T('sp_value')+'</th></tr></thead><tbody>';
+    groups.forEach(g=>{ h+=`<tr><td style="text-align:left">${escapeHtml(g.name)}</td><td>${f3(g._mean)}</td></tr>`; });
+    h+='</tbody></table><div class="small-muted">'+T('n1_all')+'</div>'; host.innerHTML=h; return;
+  }
+  groups.forEach(g=>{ const n1=g.values.length<2; h+=`<tr><td style="text-align:left">${escapeHtml(g.name)}</td><td>${g.values.length}</td><td>${f3(g._mean)}</td><td>${f3(g._sd)}</td><td>${n1?'—':f3(errValue(g.values,errKind))}</td></tr>`; });
+  h+='</tbody></table>';
+  if(model.anyN1){ h+='<div class="small-muted">'+T('n1_some')+'</div>'; host.innerHTML=h; return; }
+  if(sig.omnibus){ h+=`<div style="margin-top:8px">${T('sp_oneanova')}: F(${sig.omnibus.dfb}, ${sig.omnibus.dfw}) = ${sig.omnibus.F.toFixed(3)}, ${fmtP(sig.omnibus.p)}</div>`; }
+  if(sig.pairs.length){
+    const sName=sig.statName||'t';
+    const hasRaw=sig.pairs.some(p=>p.p!=null && p.padj!=null && Math.abs(p.p-p.padj)>1e-12);
+    h+='<table style="margin-top:8px"><thead><tr><th>'+T('sp_comparison')+'</th><th>'+sName+'</th>'+(hasRaw?'<th>'+T('sp_praw')+'</th>':'')+'<th>'+T('sp_padj')+'</th><th></th></tr></thead><tbody>';
+    sig.pairs.forEach(pr=>{
+      const stat=pr.stat!=null?pr.stat.toFixed(3):'';
+      const praw=hasRaw?`<td>${pr.p<0.0001?'<0.0001':pr.p.toPrecision(3)}</td>`:'';
+      h+=`<tr><td style="text-align:left">${escapeHtml(groups[pr.i].name)} vs ${escapeHtml(groups[pr.j].name)}</td><td>${sName}=${stat}</td>${praw}<td>${pr.padj<0.0001?'<0.0001':pr.padj.toPrecision(3)}</td><td>${stars(pr.padj)}</td></tr>`;
+    });
+    h+='</tbody></table>';
+    h+=`<div class="small-muted">${T('sp_test')}${escapeHtml(statTestLabel(sig,LANG))}</div>`;
+  } else if((sig.testKey||sig.posthocKey) && groups.length>=2){
+    h+=`<div class="small-muted">${T('sp_test')}${escapeHtml(statTestLabel(sig,LANG))}</div>`;
+  }
+  host.innerHTML=h;
+}
+
+function renderStatResultTwoWay(model,host){
+  const {aov,posthoc,cells,Alevels,Blevels,errKind}=model;
+  const facA=document.getElementById('facAName').value.trim()||'A';
+  const facB=document.getElementById('facBName').value.trim()||'B';
+  const eLabel={sem:'SEM',sd:'SD',ci:'95%CI'}[errKind];
+  let h='<table><thead><tr><th>'+escapeHtml(facA)+'</th><th>'+escapeHtml(facB)+'</th><th>'+T('sp_n')+'</th><th>'+T('sp_mean')+'</th><th>SD</th><th>'+eLabel+'</th></tr></thead><tbody>';
+  const f3=v=>isFinite(v)?v.toFixed(3):'—';
+  cells.forEach(c=>{ const n1=c.values.length<2; h+=`<tr><td>${escapeHtml(c.a)}</td><td>${escapeHtml(c.b)}</td><td>${c.values.length}</td><td>${f3(mean(c.values))}</td><td>${n1?'—':f3(sd(c.values))}</td><td>${n1?'—':f3(errValue(c.values,errKind))}</td></tr>`; });
+  h+='</tbody></table>';
+  if(model.anyN1){ h+='<div class="small-muted">'+T(model.allN1?'n1_all':'n1_some')+'</div>'; host.innerHTML=h; return; }
+  if(!aov){ h+='<div class="err">'+T('tw_df_insuff')+'</div>'; host.innerHTML=h; return; }
+  const ns=cells.map(c=>c.values.length); const balanced=ns.every(n=>n===ns[0]) && cells.length===Alevels.length*Blevels.length;
+  h+='<div style="margin-top:10px;font-weight:600">'+T('tw_anova_title')+'</div>';
+  h+='<table style="margin-top:4px"><thead><tr><th>'+T('tw_source')+'</th><th>SS</th><th>df</th><th>F</th><th>p</th><th></th></tr></thead><tbody>';
+  const row=(nm,e)=>`<tr><td style="text-align:left">${nm}</td><td>${e.ss.toFixed(3)}</td><td>${e.df}</td><td>${e.F.toFixed(3)}</td><td>${e.p<0.0001?'<0.0001':e.p.toPrecision(3)}</td><td>${stars(e.p)}</td></tr>`;
+  h+=row(escapeHtml(facA)+T('tw_main'),aov.A);
+  h+=row(escapeHtml(facB)+T('tw_main'),aov.B);
+  h+=row(escapeHtml(facA)+' × '+escapeHtml(facB)+T('tw_inter'),aov.AB);
+  h+=`<tr><td style="text-align:left">${T('tw_resid')}</td><td>${aov.error.ss.toFixed(3)}</td><td>${aov.error.df}</td><td>—</td><td>—</td><td></td></tr>`;
+  h+='</tbody></table>';
+  if(!balanced) h+='<div class="small-muted" style="color:#b8860b">'+T('tw_unbalanced')+'</div>';
+
+  const ptbl=(title,arr,statName)=>{
+    if(!arr||!arr.length)return'';
+    let s=`<div style="margin-top:10px;font-weight:600">${title}</div>`;
+    s+='<table style="margin-top:4px"><thead><tr><th>'+T('sp_comparison')+'</th><th>'+statName+'</th><th>'+T('sp_padj')+'</th><th></th></tr></thead><tbody>';
+    arr.forEach(r=>{ const st=(r.q!=null?r.q:r.t); const lab=r.label||(r.iName+' vs '+r.jName); s+=`<tr><td style="text-align:left">${escapeHtml(lab)}</td><td>${statName}=${st.toFixed(3)}</td><td>${r.padj<0.0001?'<0.0001':r.padj.toPrecision(3)}</td><td>${stars(r.padj)}</td></tr>`; });
+    s+='</tbody></table>'; return s;
+  };
+  h+=ptbl(T('tw_ph1'),posthoc.tukey,'q');
+  h+=ptbl(T('tw_ph2'),posthoc.simple,'t');
+  h+=ptbl(T('tw_ph3'),posthoc.marg,'t');
+  host.innerHTML=h;
+}
+
+/* -------------------- 凡例ドラッグ -------------------- */
+function enableLegendDrag(){
+  const svg=document.querySelector('#plotHost svg'); if(!svg)return;
+  const g=svg.querySelector('[data-grp="legend"]'); if(!g)return;
+  let startX=0,startY=0,scale=1,dragging=false,dx=0,dy=0;
+  const onMove=e=>{ if(!dragging)return; dx=(e.clientX-startX)*scale; dy=(e.clientY-startY)*scale; g.setAttribute('transform',`translate(${dx},${dy})`); };
+  const onUp=()=>{ if(!dragging)return; dragging=false; legendOffset.x+=dx; legendOffset.y+=dy; dx=dy=0; window.removeEventListener('pointermove',onMove); window.removeEventListener('pointerup',onUp); render(); };
+  g.addEventListener('pointerdown',e=>{
+    dragging=true; const r=svg.getBoundingClientRect(); const vbw=(svg.viewBox&&svg.viewBox.baseVal&&svg.viewBox.baseVal.width)||r.width; scale=vbw/r.width;
+    startX=e.clientX; startY=e.clientY; e.preventDefault();
+    window.addEventListener('pointermove',onMove); window.addEventListener('pointerup',onUp);
+  });
+}
+
+/* -------------------- メイン描画 -------------------- */
+function showErr(m){ document.getElementById('errMsg').textContent=m||''; }
+function render(){
+  showErr('');
+  let model;
+  try{ model=buildModel(); }
+  catch(e){ showErr(T('err_render')+e.message); console.error(e); return; }
+  if(!model){ document.getElementById('plotHost').innerHTML='<div class="hint" style="padding:40px">'+T('empty_msg')+'</div>'; document.getElementById('nChip').textContent='—'; renderStatResult(null); return; }
+  CURRENT_PRIMS=model;
+  if(model.logHidden) showErr(fmtT('w_loghide',{n:model.logHidden}));
+  document.getElementById('plotHost').innerHTML=primsToSVG(model);
+  enableLegendDrag();
+  if(model.xy){
+    document.getElementById('nChip').textContent=`XY / n=${model.points.length}`;
+  } else if(model.twoway){
+    const total=model.cells.reduce((s,c)=>s+c.values.length,0);
+    document.getElementById('nChip').textContent=`${model.Alevels.length}×${model.Blevels.length} / N=${total}`;
+  } else {
+    const total=model.groups.reduce((s,g)=>s+g.values.length,0);
+    document.getElementById('nChip').textContent=`${model.groups.length} ${T('nchip_groups')} / N=${total}`;
+  }
+  renderStatResult(model);
+}
+
+/* -------------------- イベント結線 -------------------- */
+function wireSeg(id,attr){
+  document.querySelectorAll('#'+id+' button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); render();
+  }));
+}
+wireSeg('plotSeg','data-type'); wireSeg('errSeg','data-err');
+document.querySelectorAll('#orientSeg button').forEach(b=>b.addEventListener('click',()=>setOrient(b.dataset.orient)));
+function populateControl(){
+  const sel=document.getElementById('control'); const prev=sel.value;
+  const names=getGroups().map(g=>g.name);
+  sel.innerHTML=names.map((h,i)=>`<option value="${i}">${escapeHtml(h)}</option>`).join('');
+  if(prev!==''&&parseInt(prev)<names.length) sel.value=prev;
+}
+function toggleCtrl(){ document.getElementById('ctrlWrap').style.display = document.getElementById('posthoc').value==='dunnett'?'block':'none'; }
+function toggleDesign(){
+  const tw=designMode()==='twoway';
+  renderGroupSummary(); updateStatPanels(); refreshSwatches();
+}
+['showPoints','showMeanLine','errBoth','statTest','posthoc','control','sigStyle','sigOnly','showNS',
+ 'title','xlab','ylab','ymin','ymax','fontSize','figW','figH','barW','palette',
+ 'ptSize','jitter','lineW','capW','ptOutline','topRightSpines','dpi',
+ 'design','facAName','facBName','twPlotSig','legendPos','showReg','showEq','xmin','xmax','gMethod','gWithin','gBetween','gWithinType','gCtrl','gAdj','yScale','xScale','logLabel'].forEach(id=>{
+  const el=document.getElementById(id);
+  const handler=()=>{ if(id==='palette')refreshSwatches(); if(id==='posthoc')toggleCtrl(); if(id==='design'){legendOffset={x:0,y:0};toggleDesign();} if(id==='legendPos')legendOffset={x:0,y:0}; if(id==='facAName'||id==='facBName')renderGroupSummary(); if(id==='gWithinType')updateStatPanels(); render(); };
+  el.addEventListener('input',handler);
+  el.addEventListener('change',handler);
+});
+document.getElementById('pasteBox').addEventListener('paste',()=>setTimeout(importPaste,0));
+
+/* -------------------- 左パネル幅のドラッグ調整 -------------------- */
+function wirePanelResize(){
+  const dv=document.getElementById('divider'); if(!dv)return;
+  const root=document.documentElement; let dragging=false;
+  dv.addEventListener('pointerdown',e=>{ dragging=true; dv.classList.add('drag'); e.preventDefault(); try{dv.setPointerCapture(e.pointerId);}catch(_){} });
+  window.addEventListener('pointermove',e=>{ if(!dragging)return; const w=Math.min(680,Math.max(240,e.clientX)); root.style.setProperty('--leftw',w+'px'); });
+  window.addEventListener('pointerup',()=>{ if(dragging){ dragging=false; dv.classList.remove('drag'); } });
+  dv.addEventListener('dblclick',()=>root.style.setProperty('--leftw','340px')); // ダブルクリックで既定幅に戻す
+}
+
+/* -------------------- スマホ用 下部ナビ -------------------- */
+function wireMobileNav(){
+  const btns=[...document.querySelectorAll('#mnav button')];
+  const mark=id=>btns.forEach(b=>b.classList.toggle('active',b.dataset.target===id));
+  btns.forEach(b=>b.addEventListener('click',()=>{
+    const el=document.getElementById(b.dataset.target); if(!el)return;
+    el.scrollIntoView({behavior:'smooth',block:'start'}); mark(b.dataset.target);
+  }));
+  // スクロール位置に応じて現在のセクションを強調
+  let tick=false;
+  window.addEventListener('scroll',()=>{ if(tick)return; tick=true; requestAnimationFrame(()=>{ tick=false;
+    let cur='secInput';
+    ['secInput','secPreview','secStats'].forEach(id=>{ const el=document.getElementById(id); if(el&&el.getBoundingClientRect().top<window.innerHeight*0.4)cur=id; });
+    mark(cur);
+  }); },{passive:true});
+}
+
+/* -------------------- 初期化 -------------------- */
+captureI18nDefaults();
+GRID=newGrid(MIN_R,MIN_C); renderTable(); wireGridNav(); wireRangeSelect(); wirePanelResize(); wireMobileNav(); toggleCtrl(); toggleDesign(); loadDemo();
+</script>
+</body>
+</html>
