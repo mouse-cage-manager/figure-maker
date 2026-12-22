@@ -390,6 +390,8 @@
         <div><label data-i18n="xscale_l">X軸の目盛り（XY）</label>
           <select id="xScale"><option value="lin" data-i18n="sc_lin">そのまま（線形）</option><option value="log10" data-i18n="sc_log10">対数（底10）</option><option value="log2" data-i18n="sc_log2">対数（底2）</option><option value="ln" data-i18n="sc_ln">自然対数（底e）</option></select></div>
       </div>
+      <label data-i18n="linlab_l">線形目盛りの数字の書き方</label>
+      <select id="linLabel"><option value="sci" data-i18n="lin_sci">桁が多いときは a×10ⁿ（例: 2.5×10⁴、5×10⁻³）</option><option value="plain" data-i18n="lin_plain">そのまま（例: 25000、0.005）</option></select>
       <label data-i18n="loglab_l">対数目盛りの数字の書き方</label>
       <select id="logLabel"><option value="exp" data-i18n="ll_exp">べき乗（10³、2⁵、e² など）</option><option value="num" data-i18n="ll_num">数値（1000、32、7.39 など）</option><option value="log" data-i18n="ll_log">対数の値（3、5、2 など）</option></select>
       <div class="small-muted" data-i18n="log_hint">対数目盛りでは0以下の値は描けないため省略します。統計は元の値で計算します。</div>
@@ -424,7 +426,7 @@
       </details>
     </div>
 
-    <div class="small-muted" style="text-align:center;margin-top:16px;opacity:.6;letter-spacing:.02em">FigureMaker v2.4 — © 2026 T. Yamanaka · made with Claude</div>
+    <div class="small-muted" style="text-align:center;margin-top:16px;opacity:.6;letter-spacing:.02em">FigureMaker v2.5 — © 2026 T. Yamanaka · made with Claude</div>
   </div>
 
   <div class="divider" id="divider" title="ドラッグで幅調整 / ダブルクリックで既定に戻す"></div>
@@ -512,6 +514,7 @@ const I18N={ ja:{}, en:{
   sp_value:"Value", n1_all:"n = 1, so a plain bar chart is drawn (no error bars or statistical tests).",
   n1_some:"Some groups have n = 1, so statistical tests were not run (no error bars for those groups).",
   yscale_l:"Y-axis scale", xscale_l:"X-axis scale (XY)", sc_lin:"Linear (as is)", sc_log10:"Log (base 10)", sc_log2:"Log (base 2)", sc_ln:"Natural log (base e)",
+  linlab_l:"Linear-axis tick labels", lin_sci:"a×10ⁿ when there are many digits (e.g., 2.5×10⁴, 5×10⁻³)", lin_plain:"As is (e.g., 25000, 0.005)",
   loglab_l:"Log-axis tick labels", ll_exp:"Powers (10³, 2⁵, e² …)", ll_num:"Numbers (1000, 32, 7.39 …)", ll_log:"Log values (3, 5, 2 …)",
   log_hint:"Values ≤ 0 cannot be drawn on a log axis and are omitted. Statistics use the original values.",
   w_loghide:"Log axis: {n} value(s) ≤ 0 cannot be drawn and were omitted (statistics still use them).",
@@ -1565,11 +1568,36 @@ function logTickLabel(SC,u){
   const st=document.getElementById('logLabel').value;
   const ui=Math.round(u), isInt=Math.abs(u-ui)<1e-9;
   if(st==='log') return {label:isInt?String(ui).replace('-','−'):fmtNum(u)};
-  if(st==='num'||!isInt){ const v=SC.inv(u); return {label:fmtLogNum(v)}; }
+  if(st==='num'||!isInt){ const v=SC.inv(u);
+    if(document.getElementById('linLabel').value==='sci'&&(v>=1e4||v<1e-2)) return sciLabel(v);   // 対数軸の「数値」表記でも同じ基準
+    return {label:fmtLogNum(v)}; }
   return {label:SC.sym, sup:String(ui).replace('-','−')};
 }
+// a×10ⁿ 表記（例: 2.5×10⁴）。label="2.5×10", sup="4"
+function sciLabel(v){
+  if(v===0) return {label:'0'};
+  let e=Math.floor(Math.log10(Math.abs(v))), m=v/Math.pow(10,e);
+  if(Math.abs(+m.toPrecision(3))>=10){ m/=10; e++; }
+  return {label:String(+m.toPrecision(3)).replace('-','−')+'×10', sup:String(e).replace('-','−')};
+}
+// そのままの数字（目盛り間隔に合わせた桁数・末尾の0は省く）
+function plainLabel(v,step){
+  const d=Math.max(0,Math.min(12,Math.ceil(-Math.log10(step||1)-1e-9)));
+  let t=v.toFixed(d); if(t.includes('.')) t=t.replace(/\.?0+$/,'');
+  if(t==='-0') t='0';
+  return {label:t.replace('-','−')};
+}
+// 線形目盛りの数字: sci=桁が多い軸は a×10ⁿ / plain=そのまま
+function linTickLabels(ticks,step){
+  const st=document.getElementById('linLabel').value;
+  const mx=Math.max(0,...ticks.map(t=>Math.abs(t)));
+  const dec=Math.max(0,Math.ceil(-Math.log10(step||1)-1e-9));   // 目盛りに必要な小数の桁数
+  const useSci= st==='sci' && (mx>=1e4 || dec>=3);   // 整数5桁以上、または小数3桁以上なら a×10ⁿ
+  return ticks.map(t=>({v:t,major:true,...(useSci? sciLabel(t) : plainLabel(t,step))}));
+}
 function fmtLogNum(v){
-  if(v>=1e6||v<1e-4) return v.toExponential(0).replace('e+','e');
+  if(v<1e-12) return String(v);
+  if(v<1){ const d=Math.min(12,Math.ceil(-Math.log10(v))+2); return v.toFixed(d).replace(/\.?0+$/,''); }
   if(Math.abs(v-Math.round(v))<1e-9*Math.max(1,v)) return String(Math.round(v));
   return String(+v.toPrecision(3));
 }
@@ -1587,7 +1615,7 @@ function makeAxis(o){
     let tv=ax.ticks;
     if(!isFinite(o.umax)&&hi>ax.nmax+1e-9){ hi=Math.ceil(hi/ax.step-1e-9)*ax.step; tv=[]; for(let v=ax.nmin;v<=hi+ax.step*1e-6;v+=ax.step)tv.push(Math.round(v/ax.step)*ax.step); }
     return {log:false,lo,hi,toPx:v=>map(v,lo,hi),
-      ticks:tv.filter(t=>t>=lo-1e-9&&t<=hi+1e-9).map(t=>({v:t,major:true,label:fmtNum(t)}))};
+      ticks:linTickLabels(tv.filter(t=>t>=lo-1e-9&&t<=hi+1e-9),ax.step)};
   }
   // 対数: 目盛りは底のべき乗（10⁰,10¹,…）。範囲はべき乗の単位で切りそろえる
   const hasPos=isFinite(o.posMin)&&o.posMin>0;
@@ -1839,7 +1867,7 @@ function buildPrimitives(){
   // タイトル・軸ラベル
   if(title) P({t:'text',x:W/2,y:padT-12,s:title,size:fs*1.15,anchor:'middle',font:FONT,bold:true});
   if(xlab) P({t:'text',x:plotX+plotW/2,y:H-8,s:xlab,size:fs,anchor:'middle',font:FONT});
-  if(ylab) P({t:'text',x:16,y:plotY+plotH/2,s:ylab,size:fs,anchor:'middle',font:FONT,rot:-90});
+  if(ylab) P({t:'text',x:16,y:plotY+plotH/2,isYlab:true,s:ylab,size:fs,anchor:'middle',font:FONT,rot:-90});
 
   return {W,H,prims,groups,sig,errKind,allN1,anyN1,logHidden};
 }
@@ -2066,12 +2094,31 @@ function buildPrimitivesTwoWay(grouped){
   });
   if(title) P({t:'text',x:plotX+plotW/2,y:fs+4,s:title,size:fs*1.15,anchor:'middle',font:FONT,bold:true});
   if(xlab) P({t:'text',x:plotX+plotW/2,y:H-8,s:xlab,size:fs,anchor:'middle',font:FONT});
-  if(ylab) P({t:'text',x:16,y:plotY+plotH/2,s:ylab,size:fs,anchor:'middle',font:FONT,rot:-90});
+  if(ylab) P({t:'text',x:16,y:plotY+plotH/2,isYlab:true,s:ylab,size:fs,anchor:'middle',font:FONT,rot:-90});
 
   return {W,H,prims,twoway:true,grouped:!!grouped,gstats:gst,aov,posthoc:ph,cells,Alevels,Blevels,errKind,allN1,anyN1,logHidden};
 }
 // 文字幅の概算（凡例レイアウト用; Times ≒ 0.5em/字）
-function ctxTextW(s,size){ let w=0; for(const ch of String(s)) w+= (ch.charCodeAt(0)<128? (/[iIl1.,:; ]/.test(ch)?0.28:0.52) : 1.0)*size; return w; }
+function ctxTextW(s,size){ let w=0; for(const ch of String(s)){ const k=ch.charCodeAt(0); w+= (k<128? (/[iIl1.,:; ]/.test(ch)?0.28:0.52) : (k<0x2E80?0.56:1.0))*size; } return w; }
+// 目盛りの数字が左端からはみ出す場合は、Y軸ラベル以外を右へずらして図の幅を広げる
+function fitLeftMargin(m){
+  if(!m) return m;
+  const yl=m.prims.find(p=>p.isYlab);
+  let minX=Infinity;
+  m.prims.forEach(p=>{ if(p.t!=='text'||p.isYlab||p.rot)return;
+    const w=ctxTextW(p.s,p.size)+(p.sup!=null?ctxTextW(p.sup,p.size*0.7):0);
+    const left= p.anchor==='end'? p.x-w : (p.anchor==='middle'? p.x-w/2 : p.x); if(left<minX)minX=left; });
+  const need= yl? yl.x+yl.size*0.45+6 : 4;
+  if(!(minX<need)) return m;
+  const d=Math.ceil(need-minX);
+  m.prims.forEach(p=>{
+    if(p.isYlab)return;
+    if(p.t==='rect'&&p.x===0&&p.y===0&&Math.abs(p.w-m.W)<1e-9){ p.w+=d; return; }
+    ['x','x1','x2','cx'].forEach(k=>{ if(p[k]!=null)p[k]+=d; });
+    if(p.pts){ p.pts=p.pts.map(q=>[q[0]+d,q[1]]); p.d='M'+p.pts.map(q=>q[0].toFixed(2)+','+q[1].toFixed(2)).join(' L')+(p.open?'':' Z'); }
+  });
+  m.W+=d; return m;
+}
 
 /* ============================================================
    XY散布図＋回帰直線（独立変数が数値のとき）
@@ -2156,7 +2203,7 @@ function buildPrimitivesXY(d){
   }
   if(title) P({t:'text',x:W/2,y:padT-12,s:title,size:fs*1.15,anchor:'middle',font:FONT,bold:true});
   if(xlab) P({t:'text',x:plotX+plotW/2,y:H-8,s:xlab,size:fs,anchor:'middle',font:FONT});
-  if(ylab) P({t:'text',x:16,y:plotY+plotH/2,s:ylab,size:fs,anchor:'middle',font:FONT,rot:-90});
+  if(ylab) P({t:'text',x:16,y:plotY+plotH/2,isYlab:true,s:ylab,size:fs,anchor:'middle',font:FONT,rot:-90});
   return {W,H,prims,xy:true,points:pts,reg,errKind:'sem',xName:xlab||'X',yName:ylab||'Y',logHidden};
 }
 function renderStatResultXY(model,host){
@@ -2173,7 +2220,8 @@ function renderStatResultXY(model,host){
 }
 
 // モデル生成のディスパッチ
-function buildModel(){
+function buildModel(){ return fitLeftMargin(buildModelRaw()); }
+function buildModelRaw(){
   const d=resolveData();
   if(d.mode==='xy') return buildPrimitivesXY(d);
   if(d.mode==='none') return null;
@@ -2256,11 +2304,14 @@ function primsToEPS(model){
       L.push("0 0 0 setrgbcolor");
       const x=p.x.toFixed(2), y=yE(p.y).toFixed(2);
       const str=`(${psStr(p.s)})`;
-      if(p.sup!=null&&!p.rot){   // べき乗表記（10³）: 指数を小さく上付きで
-        const sz=p.size, ssz=sz*0.7, sstr=`(${psStr(p.sup)})`;
-        L.push(`/${font} findfont ${sz.toFixed(1)} scalefont setfont ${str} stringwidth pop /${font} findfont ${ssz.toFixed(1)} scalefont setfont ${sstr} stringwidth pop add`);
+      if(p.sup!=null&&!p.rot){   // べき乗・a×10ⁿ 表記: 「×」は Symbol フォント、指数は小さく上付き
+        const sz=p.size, ssz=sz*0.7, segs=[];
+        String(p.s).split('×').forEach((part,i)=>{ if(i>0)segs.push({f:'Symbol',z:sz,t:'(\\264)'}); if(part)segs.push({f:font,z:sz,t:`(${psStr(part)})`}); });
+        segs.push({f:font,z:ssz,t:`(${psStr(p.sup)})`,up:sz*0.42});
+        const sf=g=>`/${g.f} findfont ${g.z.toFixed(1)} scalefont setfont`;
+        L.push(segs.map((g,i)=>`${sf(g)} ${g.t} stringwidth pop${i?' add':''}`).join(' '));
         const sh= p.anchor==='end'? 'neg' : (p.anchor==='middle'? '2 div neg' : 'pop 0');
-        L.push(`${x} ${y} moveto ${sh} 0 rmoveto /${font} findfont ${sz.toFixed(1)} scalefont setfont ${str} show 0 ${(sz*0.42).toFixed(2)} rmoveto /${font} findfont ${ssz.toFixed(1)} scalefont setfont ${sstr} show`);
+        L.push(`${x} ${y} moveto ${sh} 0 rmoveto `+segs.map(g=>(g.up?`0 ${g.up.toFixed(2)} rmoveto `:'')+`${sf(g)} ${g.t} show`).join(' '));
       } else if(p.rot){
         L.push(`gsave ${x} ${y} translate ${p.rot} rotate`);
         if(p.anchor==='end') L.push(`${str} dup stringwidth pop neg 0 moveto show grestore`);
@@ -2675,7 +2726,7 @@ function toggleDesign(){
 ['showPoints','showMeanLine','errBoth','statTest','posthoc','control','sigStyle','sigOnly','showNS',
  'title','xlab','ylab','ymin','ymax','fontSize','figW','figH','barW','palette',
  'ptSize','jitter','lineW','capW','ptOutline','topRightSpines','dpi',
- 'design','facAName','facBName','twPlotSig','legendPos','showReg','showEq','xmin','xmax','gMethod','gWithin','gBetween','gWithinType','gCtrl','gAdj','yScale','xScale','logLabel'].forEach(id=>{
+ 'design','facAName','facBName','twPlotSig','legendPos','showReg','showEq','xmin','xmax','gMethod','gWithin','gBetween','gWithinType','gCtrl','gAdj','yScale','xScale','logLabel','linLabel'].forEach(id=>{
   const el=document.getElementById(id);
   const handler=()=>{ if(id==='palette')refreshSwatches(); if(id==='posthoc')toggleCtrl(); if(id==='design'){legendOffset={x:0,y:0};toggleDesign();} if(id==='legendPos')legendOffset={x:0,y:0}; if(id==='facAName'||id==='facBName')renderGroupSummary(); if(id==='gWithinType')updateStatPanels(); render(); };
   el.addEventListener('input',handler);
