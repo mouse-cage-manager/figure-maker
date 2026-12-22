@@ -117,6 +117,14 @@
   .gstep{flex:1;padding:5px 3px;border:1.5px solid #7a4fd6;color:#6a3fc6;background:#fff;border-radius:16px;font-size:11.5px;font-weight:600;cursor:pointer}
   .gstep.active{background:#7a4fd6;color:#fff}
   .gstep.done{background:#efe7ff}
+  .gtrt-h{font-size:11px;color:var(--muted);margin-top:7px}
+  .gtrts{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+  .gtrt{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #d9701a;color:#b45a10;background:#fff;border-radius:16px;padding:4px 9px 4px 5px;font-size:12px;font-weight:600;cursor:pointer}
+  .gtrt.empty{border-style:dashed;color:#a0714a}
+  .gtrt.active{background:#d9701a;color:#fff;box-shadow:0 0 0 3px rgba(217,112,26,.18)}
+  .gtrt .gtn{font-size:9px;font-weight:700;border-radius:8px;padding:1px 4px;background:#fff0df;color:#b45a10}
+  .gtrt.active .gtn{background:#fff;color:#d9701a}
+  .gtrt .cnt{font-weight:500;font-size:11px;opacity:.85}
   .gdone{padding:5px 10px;border:none;background:#7a4fd6;color:#fff;border-radius:16px;font-size:11.5px;font-weight:600;cursor:pointer}
   table.grid td.k-gName{background:#e2d4ff} table.grid td.k-gLab{background:#f1eaff}
   .bdg.gN{background:#7a4fd6;color:#fff} .bdg.gL{border:1px solid #7a4fd6;color:#6a3fc6;background:#fff}
@@ -150,6 +158,7 @@
     .selchip{padding:9px 4px;font-size:14px}
     .grpadd{padding:9px 4px;font-size:14px}
     .gstep,.gdone{padding:8px 4px;font-size:13px}
+    .gtrt{padding:7px 11px 7px 6px;font-size:14px}
     .grpsum td input{font-size:16px}
     .btn{padding:9px 12px}
     .btn.small{padding:8px 11px;font-size:13px}
@@ -223,7 +232,7 @@
         </div>
       </div>
       <div id="grpList"></div>
-      <div class="hint" style="margin-top:6px" data-i18n="sel_hint">① チップをタップ → ② 表を長押ししてドラッグ（PCはそのままドラッグ）で範囲を選択。続けて選ぶと離れた範囲も追加できます。もう一度チップをタップで選択終了。独立変数のラベルと従属変数の数値は選んだ順に対応します。独立変数がラベルなら1元のグラフ、数値ならXY散布図になります。「＋まとまり」で 名前（1セル）→ 処理区 → 数値 の順に選ぶと、グループ化棒グラフになります（まとまりはいくつでも作れます）。</div>
+      <div class="hint" style="margin-top:6px" data-i18n="sel_hint">① チップをタップ → ② 表を長押ししてドラッグ（PCはそのままドラッグ）で範囲を選択。続けて選ぶと離れた範囲も追加できます。もう一度チップをタップで選択終了。独立変数のラベルと従属変数の数値は選んだ順に対応します。独立変数がラベルなら1元のグラフ、数値ならXY散布図になります。「＋まとまり」で 名前（1セル）→ 処理区 を選ぶと処理区がチップで表示されるので、チップをタップしてその数値を選ぶと、グループ化棒グラフになります（まとまりはいくつでも作れます）。</div>
 
       <div id="selStatus" class="selstatus" style="display:none"></div>
       <div id="tableHost" style="margin-top:8px"></div>
@@ -415,7 +424,7 @@
       </details>
     </div>
 
-    <div class="small-muted" style="text-align:center;margin-top:16px;opacity:.6;letter-spacing:.02em">FigureMaker v2.3 — © 2026 T. Yamanaka · made with Claude</div>
+    <div class="small-muted" style="text-align:center;margin-top:16px;opacity:.6;letter-spacing:.02em">FigureMaker v2.4 — © 2026 T. Yamanaka · made with Claude</div>
   </div>
 
   <div class="divider" id="divider" title="ドラッグで幅調整 / ダブルクリックで既定に戻す"></div>
@@ -488,7 +497,7 @@ const I18N={ ja:{}, en:{
   orient_v:"Vertical (labels down the left)", orient_h:"Horizontal (labels across the top)",
   orient_hint:"Vertical: labels are in the first column and each row of selected numbers is one group. Horizontal: labels are in the first row and each column of selected numbers is one group.",
   iv_h:"Independent variable", dv_h:"Dependent variable", chip_label:"Label", chip_num:"Number",
-  sel_hint:"① Tap a chip → ② long-press and drag on the sheet (on a PC just drag) to select a range. Keep selecting to add more ranges, even separate ones. Tap the chip again to finish. Independent-variable labels pair with dependent-variable numbers in the order you select them. Labels as the independent variable give a one-way graph; numbers give an XY scatter plot. With “+ Cluster”, select a name (one cell) → treatments → numbers to make a grouped bar chart (add as many clusters as you like).",
+  sel_hint:"① Tap a chip → ② long-press and drag on the sheet (on a PC just drag) to select a range. Keep selecting to add more ranges, even separate ones. Tap the chip again to finish. Independent-variable labels pair with dependent-variable numbers in the order you select them. Labels as the independent variable give a one-way graph; numbers give an XY scatter plot. With “+ Cluster”, select a name (one cell) and the treatments; each treatment becomes a chip — tap it and select its numbers to make a grouped bar chart (add as many clusters as you like).",
   sel_active:"Selecting: {v} · {k} — long-press and drag on the sheet (on a PC just drag). Tap the chip again to finish.",
   btn_delrow:"−Row", btn_demoxy:"XY demo", gs_l:"What was read",
   gs_none:"Select the dependent variable's numbers (and the independent variable's labels or numbers) to build the data.",
@@ -509,8 +518,10 @@ const I18N={ ja:{}, en:{
   btn_addgrp:"+ Cluster", btn_demogrp:"Cluster demo",
   g_default:"Cluster {n}", g_step_name:"Name", g_step_lab:"Treatments", g_step_num:"Numbers", g_done:"Done",
   g_status_name:"Cluster {n}: select ONE cell for the cluster name (long-press then release; on a PC, click).",
-  g_status_lab:"Cluster {n}: select the treatment labels in order (several allowed). When finished, tap “Numbers”.",
-  g_status_num:"Cluster {n}: select the numbers in the same order as the treatments. When finished, tap “Done”.",
+  g_status_lab:"Cluster {n}: select the treatment labels (several allowed). Each one appears as a chip below.",
+  g_status_trt:"Cluster {n} · {t}: select the numbers for this treatment (several ranges allowed). Tap another chip to assign the next treatment.",
+  g_trt_hdr:"Assign numbers: tap a treatment chip, then select its numbers on the sheet",
+  w_gnonum:"{g}: no numbers assigned to “{t}”.",
   w_gmismatch:"{g}: {a} treatment labels vs {b} lines of numbers do not match; the first {m} pairs are used.",
   gs_grouped:"Grouped bar chart: {n} cluster(s)", g_cluster:"Cluster", g_trt:"Treatment",
   g_panel_hint:"Statistics for the grouped bar chart built from clusters.",
@@ -599,8 +610,10 @@ Object.assign(I18N.ja,{
   w_loghide:"対数目盛り: 0以下の値 {n} 個は描けないため省略しました（統計には含めています）。",
   g_default:"まとまり{n}", g_step_name:"名前", g_step_lab:"処理区", g_step_num:"数値", g_done:"完了",
   g_status_name:"まとまり{n}: 名前のセルを1つ選んでください（長押しして離す／PCはクリック）。",
-  g_status_lab:"まとまり{n}: 処理区のラベルを順番に選んでください（複数可）。終わったら「数値」をタップ。",
-  g_status_num:"まとまり{n}: 処理区と同じ順番で数値を選んでください。終わったら「完了」をタップ。",
+  g_status_lab:"まとまり{n}: 処理区のラベルを選んでください（複数可）。選んだ処理区は下にチップで表示されます。",
+  g_status_trt:"まとまり{n}・{t}: この処理区の数値を選んでください（複数の範囲も可）。次の処理区はチップをタップ。",
+  g_trt_hdr:"数値の割り当て: 処理区のチップをタップ → 表でその数値を選ぶ",
+  w_gnonum:"{g}: 「{t}」に数値が割り当てられていません。",
   w_gmismatch:"{g}: 処理区ラベル {a} 個と数値の線 {b} 本が一致しません。先頭の {m} 組を使っています。",
   gs_grouped:"グループ化棒グラフ: まとまり {n} 個", g_cluster:"まとまり", g_trt:"処理区",
   g_rm_insuff:"反復測定には、すべてのまとまりに同じ処理区がそろっていて、各処理区に欠測のない個体が必要です（個体数が処理区数より多いこと）。",
@@ -832,7 +845,7 @@ function rangesCells(list){ const out=[]; list.forEach(g=>rangeLines(g).forEach(
 function resolveData(){
   const W=[], res={mode:'none',groups:[],points:[],warn:W,dvName:''};
   res.dvName=rangesCells(SEL.dvL).map(([r,c])=>cellVal(r,c)).find(s=>s!=='')||'';
-  if(GRPS.some(g=>g.nums.length)){   // まとまりがあればグループ化棒グラフ
+  if(GRPS.some(g=>Object.values(g.asg).some(a=>a.length))){   // 数値が割り当てられたまとまりがあればグループ化棒グラフ
     const cd=clusterData(); res.clusters=cd.clusters; cd.warn.forEach(w=>W.push(w));
     res.mode=cd.clusters.length?'grouped':'none'; return res;
   }
@@ -891,7 +904,7 @@ function renderTable(){
   const addB=(r,c,cls,txt)=>{ badge[r+','+c]=(badge[r+','+c]||'')+`<span class="bdg ${cls}">${txt}</span>`; };
   GRPS.forEach((g,ci)=>{
     g.labs.forEach((rg,k)=>{ for(let r=rg.r1;r<=rg.r2;r++)for(let c=rg.c1;c<=rg.c2;c++)kind[r+','+c]='gLab'; addB(rg.r1,rg.c1,'gL',`${ci+1}-${k+1}`); });
-    g.nums.forEach((rg,k)=>{ for(let r=rg.r1;r<=rg.r2;r++)for(let c=rg.c1;c<=rg.c2;c++)kind[r+','+c]='dvN'; addB(rg.r1,rg.c1,'gV',`${ci+1}-${k+1}`); });
+    trtList(g).forEach((t,ti)=>(g.asg[t.key]||[]).forEach(rg=>{ for(let r=rg.r1;r<=rg.r2;r++)for(let c=rg.c1;c<=rg.c2;c++)kind[r+','+c]='dvN'; addB(rg.r1,rg.c1,'gV',`${ci+1}-${ti+1}`); }));
     if(g.name){ kind[g.name.r+','+g.name.c]='gName'; addB(g.name.r,g.name.c,'gN',ci+1); }
   });
   const sm=!!ACTIVE_T;
@@ -927,15 +940,29 @@ function renderVarBoxes(){
     const nm=g.name? `${escapeHtml(clusterName(g,ci))} <span class="small-muted">(${colLetter(g.name.c)}${g.name.r+1})</span>` : '<span class="small-muted">—</span>';
     const sb=(step,lab,cnt,done)=>`<button class="gstep${stp===step?' active':(done?' done':'')}" onclick="setGStep(${ci},'${step}')">${lab}${cnt!=null?' '+cnt:''}</button>`;
     gh+=`<div class="gcard${act?' active':''}"><div class="ghead"><b>${fmtT('g_default',{n:ci+1})}</b><span class="gname">${nm}</span><button title="×" onclick="removeCluster(${ci})">✕</button></div>`;
-    gh+=`<div class="gsteps">${sb('name',T('g_step_name'),null,!!g.name)}${sb('lab',T('g_step_lab'),g.labs.length,g.labs.length>0)}${sb('num',T('g_step_num'),g.nums.length,g.nums.length>0)}${act?`<button class="gdone" onclick="finishCluster()">${T('g_done')}</button>`:''}</div>`;
-    let tg=''; g.labs.forEach((rg,k)=>tg+=`<span class="tag"><b>${T('g_step_lab')}${k+1}</b>${rangeName(rg)}<button onclick="removeGItem(${ci},'labs',${k})">×</button></span>`);
-    g.nums.forEach((rg,k)=>tg+=`<span class="tag"><b>${T('g_step_num')}${k+1}</b>${rangeName(rg)}<button onclick="removeGItem(${ci},'nums',${k})">×</button></span>`);
+    const trts=trtList(g);
+    gh+=`<div class="gsteps">${sb('name',T('g_step_name'),null,!!g.name)}${sb('lab',T('g_step_lab'),trts.length,trts.length>0)}${act?`<button class="gdone" onclick="finishCluster()">${T('g_done')}</button>`:''}</div>`;
+    let tg=''; g.labs.forEach((rg,k)=>tg+=`<span class="tag"><b>${T('g_step_lab')}</b>${rangeName(rg)}<button onclick="removeGItem(${ci},'labs',${k})">×</button></span>`);
     if(tg) gh+=`<div class="tags">${tg}</div>`;
+    // 処理区のチップ: タップ → 表で数値を選ぶと、その処理区に割り当てられる
+    if(trts.length){
+      gh+=`<div class="gtrt-h">${T('g_trt_hdr')}</div><div class="gtrts">`;
+      trts.forEach((t,ti)=>{
+        const rg=g.asg[t.key]||[], n=rangesCells(rg).filter(([r,c])=>isFinite(toNum(cellVal(r,c)))).length;
+        const on=act&&stp==='trt'&&ACTIVE_G.key===t.key;
+        gh+=`<button class="gtrt${on?' active':''}${rg.length?'':' empty'}" onclick="setGTrt(${ci},'${t.key}')"><span class="gtn">${ci+1}-${ti+1}</span>${escapeHtml(t.name)}<span class="cnt">${rg.length?'n='+n:'—'}</span></button>`;
+      });
+      gh+='</div>';
+      let at=''; trts.forEach((t,ti)=>(g.asg[t.key]||[]).forEach((rg,k)=>at+=`<span class="tag"><b>${escapeHtml(t.name)}</b>${rangeName(rg)}<button onclick="removeGAsg(${ci},'${t.key}',${k})">×</button></span>`));
+      if(at) gh+=`<div class="tags">${at}</div>`;
+    }
     gh+='</div>';
   });
   document.getElementById('grpList').innerHTML=gh;
   const st=document.getElementById('selStatus');
-  if(ACTIVE_T==='g'&&ACTIVE_G){ st.style.display='block'; st.textContent=fmtT('g_status_'+ACTIVE_G.step,{n:ACTIVE_G.i+1}); }
+  if(ACTIVE_T==='g'&&ACTIVE_G){ st.style.display='block';
+    const t=ACTIVE_G.step==='trt'? (trtList(GRPS[ACTIVE_G.i]).find(x=>x.key===ACTIVE_G.key)||{}).name : '';
+    st.textContent=fmtT('g_status_'+ACTIVE_G.step,{n:ACTIVE_G.i+1,t:t||''}); }
   else if(ACTIVE_T){ st.style.display='block'; st.textContent=fmtT('sel_active',{v:T(ACTIVE_T[0]==='i'?'iv_h':'dv_h'),k:T(ACTIVE_T.endsWith('L')?'chip_label':'chip_num')}); }
   else st.style.display='none';
 }
@@ -1154,12 +1181,20 @@ function loadDemoXY(){
 
 /* ============================================================
    まとまり（グループ化棒グラフ）
-   GRPS: [{name:{r,c}|null, labs:[範囲], nums:[範囲]}]
-   選択の流れ: ＋まとまり → 名前（1セル）→ 処理区ラベル（複数・順番）→ 数値（処理区の順）
+   GRPS: [{name:{r,c}|null, labs:[処理区ラベルの範囲], asg:{処理区のセル位置: [数値の範囲]}}]
+   選択の流れ: ＋まとまり → 名前（1セル）→ 処理区ラベル（チップになる）→ チップをタップして数値を割り当て
    ============================================================ */
 let GRPS=[];
-let ACTIVE_G=null;   // {i, step:'name'|'lab'|'num'}
-function addCluster(){ GRPS.push({name:null,labs:[],nums:[]}); ACTIVE_T='g'; ACTIVE_G={i:GRPS.length-1,step:'name'}; renderTable(); renderVarBoxes(); ensureTableVisible(); }
+let ACTIVE_G=null;   // {i, step:'name'|'lab'|'trt', key(処理区)}
+// 処理区の一覧（ラベル範囲の空でないセル。key＝セル位置なので、ラベルを書き換えても割り当ては残る）
+function trtList(g){ return rangesCells(g.labs).filter(([r,c])=>cellVal(r,c)!=='').map(([r,c])=>({key:r+','+c,name:cellVal(r,c)})); }
+function setGTrt(i,key){
+  if(ACTIVE_T==='g'&&ACTIVE_G&&ACTIVE_G.i===i&&ACTIVE_G.step==='trt'&&ACTIVE_G.key===key){ ACTIVE_T=null; ACTIVE_G=null; }
+  else { ACTIVE_T='g'; ACTIVE_G={i,step:'trt',key}; }
+  renderTable(); renderVarBoxes(); ensureTableVisible();
+}
+function removeGAsg(i,key,k){ const a=GRPS[i].asg[key]; if(a){ a.splice(k,1); if(!a.length)delete GRPS[i].asg[key]; } dataChanged(); }
+function addCluster(){ GRPS.push({name:null,labs:[],asg:{}}); ACTIVE_T='g'; ACTIVE_G={i:GRPS.length-1,step:'name'}; renderTable(); renderVarBoxes(); ensureTableVisible(); }
 // 選択を始めるとき、表が画面外ならスクロールして見せる（スマホでカードが増えて表が下に押し出される対策）
 function ensureTableVisible(){
   if(!ACTIVE_T)return;
@@ -1177,32 +1212,33 @@ function removeCluster(i){
   if(ACTIVE_G){ if(ACTIVE_G.i===i){ ACTIVE_T=null; ACTIVE_G=null; } else if(ACTIVE_G.i>i) ACTIVE_G.i--; }
   dataChanged();
 }
-function removeGItem(i,kind,k){ GRPS[i][kind].splice(k,1); dataChanged(); }
+function removeGItem(i,kind,k){
+  const g=GRPS[i], rg=g[kind][k]; g[kind].splice(k,1);
+  if(kind==='labs'&&rg){ for(let r=rg.r1;r<=rg.r2;r++)for(let c=rg.c1;c<=rg.c2;c++)delete g.asg[r+','+c];   // 消したラベルの割り当ても消す
+    if(ACTIVE_G&&ACTIVE_G.i===i&&ACTIVE_G.step==='trt'&&!g.asg[ACTIVE_G.key]&&!trtList(g).some(t=>t.key===ACTIVE_G.key)){ ACTIVE_T=null; ACTIVE_G=null; } }
+  dataChanged();
+}
 function clusterName(g,ci){ const v=g.name?cellVal(g.name.r,g.name.c):''; return v||fmtT('g_default',{n:ci+1}); }
 // 選択範囲の確定（まとまり用）
 function commitClusterSel(rect){
   const g=GRPS[ACTIVE_G.i]; if(!g)return;
   if(ACTIVE_G.step==='name'){ g.name={r:rect.r1,c:rect.c1}; ACTIVE_G.step='lab'; }
   else if(ACTIVE_G.step==='lab') g.labs.push(rect);
-  else g.nums.push(rect);
+  else if(ACTIVE_G.step==='trt'){ (g.asg[ACTIVE_G.key]=g.asg[ACTIVE_G.key]||[]).push(rect); }
 }
-// まとまりのデータを組み立てる（処理区ラベルk個目 ↔ 数値の線k本目）
+// まとまりのデータを組み立てる（各処理区チップに割り当てた数値をそのまま使う）
 function clusterData(){
   const out=[], W=[];
   GRPS.forEach((g,ci)=>{
     let nm=clusterName(g,ci); while(out.some(o=>o.name===nm)) nm+='′';
-    const labAll=rangesCells(g.labs).map(([r,c])=>cellVal(r,c)), lab=labAll.filter(x=>x!=='');
-    const lines=[]; g.nums.forEach(rg=>rangeLines(rg).forEach(ln=>{ if(ln.some(([r,c])=>cellVal(r,c)!==''))lines.push(ln); }));
-    const flat=rangesCells(g.nums);
-    const tr=new Map(); const add=(t,raw)=>{ if(!tr.has(t))tr.set(t,[]); tr.get(t).push(...raw); };
-    const rawOf=ln=>ln.map(([r,c])=>toNum(cellVal(r,c)));
-    if(!lab.length) lines.forEach((ln,k)=>add('Group '+(k+1),rawOf(ln)));
-    else if(lab.length===lines.length) lines.forEach((ln,k)=>add(lab[k],rawOf(ln)));
-    else if(labAll.length===flat.length) flat.forEach(([r,c],k)=>{ if(labAll[k]) add(labAll[k],[toNum(cellVal(r,c))]); });
-    else {
-      const m=Math.min(lab.length,lines.length); for(let k=0;k<m;k++) add(lab[k],rawOf(lines[k]));
-      if(g.nums.length) W.push(fmtT('w_gmismatch',{g:nm,a:lab.length,b:lines.length,m}));
-    }
+    const tr=new Map(); const ts=trtList(g); let any=false;
+    ts.forEach(t=>{
+      const rg=g.asg[t.key]||[];
+      const raw=rangesCells(rg).map(([r,c])=>toNum(cellVal(r,c)));   // 割り当てた範囲の順（＝反復測定での個体の順）
+      if(rg.length) any=true;
+      if(!tr.has(t.name)) tr.set(t.name,[]); tr.get(t.name).push(...raw);
+    });
+    if(any) ts.forEach(t=>{ if(!(g.asg[t.key]||[]).length) W.push(fmtT('w_gnonum',{g:nm,t:t.name})); });
     const trts=[...tr].map(([name,raw])=>({name,raw,values:raw.filter(v=>isFinite(v))})).filter(t=>t.values.length);
     if(trts.length) out.push({name:nm,trts});
   });
@@ -1354,8 +1390,9 @@ function loadDemoGrouped(){
   const g=[['Day 1','','','Day 2','',''],['Trt 1','Trt 2','Trt 3','Trt 1','Trt 2','Trt 3']].concat(v.map(r=>r.map(String)));
   ORIENT='h'; GRID=padGrid(g); ACTIVE_T=null; ACTIVE_G=null;
   SEL={ivL:[],ivN:[],dvL:[],dvN:[]};
-  GRPS=[{name:{r:0,c:0},labs:[{r1:1,c1:0,r2:1,c2:2}],nums:[{r1:2,c1:0,r2:7,c2:2}]},
-        {name:{r:0,c:3},labs:[{r1:1,c1:3,r2:1,c2:5}],nums:[{r1:2,c1:3,r2:7,c2:5}]}];
+  const asg=c0=>{ const a={}; for(let c=c0;c<c0+3;c++) a['1,'+c]=[{r1:2,c1:c,r2:7,c2:c}]; return a; };
+  GRPS=[{name:{r:0,c:0},labs:[{r1:1,c1:0,r2:1,c2:2}],asg:asg(0)},
+        {name:{r:0,c:3},labs:[{r1:1,c1:3,r2:1,c2:5}],asg:asg(3)}];
   document.getElementById('pasteInfo').textContent='';
   dataChanged();
 }
